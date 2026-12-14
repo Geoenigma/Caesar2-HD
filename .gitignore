@@ -26,3 +26,4 @@ __pycache__/
 c2hd_test.dll
 c2hd.log
 .tripo/
+/dist/

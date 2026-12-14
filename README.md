@@ -33,8 +33,8 @@ It is made in my spare time, for the love of the game.
 * **A new Roman interface.** The Construction panel, the Imperial Treasurer, the Merchant and the
   game's dialogs get marble, parchment and gold.
 * **Helpful overlays.** See how far a building reaches before you place it, and where the water goes.
-* **Runs on modern Windows.** No CD in the drive, no installer, no compatibility tricks, and a game
-  speed that suits today's computers.
+* **Runs on modern Windows.** No CD in the drive, no compatibility tricks, and a game speed that suits
+  today's computers.
 * **An illustrated manual** in HTML, plus working in-game help.
 
 *Left: the original graphics, enlarged. Right: Caesar II HD.*
@@ -47,15 +47,33 @@ It is made in my spare time, for the love of the game.
 
 ## What you need
 
-* Your own copy of **Caesar II for Windows 95, version 1.01**, as a CD image (`.iso`). The installer
-  checks the version and stops if it is a different one.
-* Windows 10 or 11.
-* [Python 3](https://www.python.org/downloads/) on your PATH. It is used only while installing.
+* Your own copy of **Caesar II for Windows 95, version 1.01**: the CD itself, or an image of it
+  (`.iso`, `.bin`/`.cue`). The installer checks the version and stops if it is a different one.
+* Windows 10 or 11, 64-bit.
 
-**No part of the original game is included here.** This repository holds only the new code, the new
-art and the tools. You need to own the game.
+**No part of the original game is included here.** This repository and the installer hold only the new
+code, the new art and the tools. You need to own the game.
 
 ## Install
+
+1. Download **`Caesar2-HD-Setup.exe`** from the
+   [releases page](https://github.com/Geoenigma/Caesar2-HD/releases) and start it.
+2. Choose your CD image, or put the disc in your CD drive.
+3. Click **Install**, then **Play now**.
+
+![The installer](docs/images/installer.png)
+
+The installer only reads your disc, and it does not need administrator rights. You can remove the game
+again in Windows **Settings → Apps**; your saved games are kept. To update, install a newer version into
+the same folder.
+
+> Windows may show "Windows protected your PC", because the installer has no paid signature. Choose
+> **More info → Run anyway**, or use the script below if you prefer to see every step.
+
+<details>
+<summary>Install with the script instead</summary>
+
+This needs [Python 3](https://www.python.org/downloads/) on your PATH.
 
 1. Download this repository (**Code → Download ZIP**) and unpack it, or clone it.
 2. Put your CD image in the folder and name it `CAESAR2.ISO`.
@@ -69,7 +87,7 @@ art and the tools. You need to own the game.
 
 4. Start `Game\Caesar2HD.exe`.
 
-The installer reads your CD image without changing it and puts everything in the new `Game` folder.
+</details>
 
 ## Controls
 
@@ -80,7 +98,7 @@ The installer reads your CD image without changing it and puts everything in the
 | V | Show or hide a building's reach while placing it |
 | O | Show or hide the water overlay |
 
-The settings are in `Game\c2hd.ini`, with a comment for each one. You can turn the HD art, the smooth
+The settings are in `c2hd.ini` in the game folder, with a comment for each one. You can turn the HD art, the smooth
 zoom and the new panels on or off one by one.
 
 ## Not finished yet
@@ -97,6 +115,7 @@ you were doing and what your screen resolution is.
 | Folder | What is in it |
 |---|---|
 | `tools/hd` | The display layer, `c2hd.dll` (C and C++). `python tools/hd/build_c2hd.py` builds it with Visual Studio 2022 |
+| `installer` | The one-file installer (C#). `python installer/build_installer.py` builds it with the compiler that comes with Windows |
 | `patches` | The patches for the game program: wider city view, no 256-colour prompt |
 | `AssetExport/hd` | The HD pictures, one per original sprite number, and the scripts that made them |
 | `design`, `docs` | How the drawing works, the interface design and the [technical notes](docs/TECHNICAL_NOTES.txt) |
