@@ -2,6 +2,15 @@
 
 **A passion project that brings *Caesar II* (1995) to the modern age.**
 
+## ☕ Buy me a coffee
+
+This is a passion project, and it will stay free. If it brought back some good memories and you would
+like to support the work, you can buy me a coffee. Thank you!
+
+[![Buy me a coffee with PayPal](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/ncp/payment/6X3FY5RM4MV8W)
+
+## About
+
 Caesar II is the city builder a lot of us grew up with. This project modernizes it in high
 definition: it keeps the game exactly as it plays, and gives it the resolution, the detail and the
 comfort of a game made today. It runs on Windows 10 and 11, fills your screen, and redraws the city
@@ -80,13 +89,6 @@ zoom and the new panels on or off one by one.
 
 Found a problem? Please [open an issue](https://github.com/Geoenigma/Caesar2-HD/issues) and say what
 you were doing and what your screen resolution is.
-
-## ☕ Buy me a coffee
-
-This is a passion project, and it will stay free. If it brought back some good memories and you would
-like to support the work, you can buy me a coffee. Thank you!
-
-[![Buy me a coffee with PayPal](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/ncp/payment/6X3FY5RM4MV8W)
 
 ## For developers
 
