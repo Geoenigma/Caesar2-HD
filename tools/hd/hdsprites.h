@@ -14,6 +14,10 @@ void hds_setup(const char *game_dir, const char *ini, void (*log)(const char *fm
 int hds_on(void);
 /* the last city frame can no longer be re-drawn: the buffer holds something else now */
 int hds_lost(void);
+int hds_grey_table(unsigned char *map);
+void hds_grey_apply(const unsigned char *map);
+unsigned char *hds_frame_bits(void);
+int hds_region(int *px, int *py, int *cols, int *rows);
 /* a finished city frame of this 8-bit buffer is recorded */
 int hds_ready(const unsigned char *bits, int stride);
 /* draw the recorded frame into out (ow x oh real pixels, the window's top left part): buffer point b
@@ -22,6 +26,8 @@ int hds_ready(const unsigned char *bits, int stride);
  * indices.  0 = the buffer holds no city frame any more, nothing was drawn */
 int hds_composite(DWORD *out, int ow, int oh, const int *cx, const int *cy, double F, int Sx, int Sy,
                   const unsigned char *bits, int stride, const DWORD *pal);
+/* the moving water (water.c) has changed since it was drawn: the city view wants a redraw */
+int hds_water_due(void);
 /* the recorded frame: zoom level, pm_x, pm_y and the buffer area its tiles cover */
 void hds_frame(int *zoom, int *px, int *py, int *x0, int *y0, int *x1, int *y1);
 /* jump from a game address to fn; returns a trampoline that runs the n bytes replaced, or NULL */

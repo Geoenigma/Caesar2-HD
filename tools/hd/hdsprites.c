@@ -23,6 +23,7 @@
 #include "hdsprites.h"
 #include "zoom.h"
 #include "crowd.h"
+#include "water.h"
 
 /* ---- game addresses (v1.01) ---------------------------------------------------------------------- */
 #define G_BACKBUF       0x4F2F44   /* unsigned char *internal_screen: where the blitters write */
@@ -63,6 +64,7 @@
 
 static void (*g_log)(const char *fmt, ...);
 static int g_enabled;              /* [Style] HDSprites */
+static int g_water;                /* [Style] WaterAnim */
 static int g_smooth;               /* [Style] HDSmoothEdges: tile edges on the true diamond, not the 1x staircase */
 static int g_on = 1;               /* re-draw (test builds toggle it) */
 #ifdef C2HD_TEST
@@ -141,7 +143,7 @@ static Op *g_ops; static int g_nops, g_capops;
 static BYTE *g_pool; static int g_npool, g_cappool;
 static int g_rec, g_valid, g_fzoom, g_fstride;
 static double g_grey;
-static int g_fpx, g_fpy;                    /* pm_x, pm_y of the recorded frame */
+static int g_fpx, g_fpy, g_fcols, g_frows;   /* pm_x, pm_y and view size of the recorded frame */
 static int *g_spr, g_nspr, g_capspr;        /* the frame's OP_MAN and OP_HAT, in drawing order */
 static const BYTE *g_fbits;
 static int g_tx0, g_ty0, g_tx1, g_ty1;      /* what the diamonds cover: the map view (clips the HD hats) */
@@ -169,7 +171,13 @@ enum { F_PIC, F_HAT, NFORM };                            /* a sprite's diamond (
 static Img g_hd[NSHEET][NSPR];                           /* the HD files, native size */
 typedef struct { Img im; DWORD pal; } Orig;
 static Orig g_orig[NFORM][NSHEET][NSPR];                 /* zoom-0 originals in colour, enlarged 4x */
-typedef struct Cached_ { DWORD *px; int w, h; double P; DWORD pal; } Cached;
+/* the water in an HD picture (NNN_w.png): how much of each pixel is water, and the painted ripples as steps
+ * along dir (the water's light colour less its dark one; 64 = all of it).  The picture itself then holds
+ * the water without them, so that they can be drawn where they have moved to (wat_px). */
+typedef struct { BYTE *w; signed char *r; int dir[3]; } Pool;
+static Pool g_pool_hd[NSHEET][NSPR];
+static int g_nwater;
+typedef struct Cached_ { DWORD *px; int w, h; double P; DWORD pal; BYTE *ww; signed char *wr; int dir[3]; } Cached;
 static Cached g_cache[NFORM][NSHEET][NSPR];              /* scaled for P real pixels per tile */
 static BYTE *g_pl8[NSHEET]; static int g_pl8n[NSHEET];   /* the zoom-0 files */
 static int g_art_loaded;
@@ -294,11 +302,128 @@ static BYTE *read_file(const char *name, int *n)
     return d;
 }
 
+/* blur an n-channel picture of floats with a box, three times: near enough a Gaussian of radius * 1.1 */
+static void blur3(float *a, int w, int h, int n, int rad)
+{
+    int m = w > h ? w : h, pass, i, k, c;
+    float *t = (float *)malloc((size_t)m * sizeof *t);
+    if (!t) return;
+    for (pass = 0; pass < 6; pass++) {
+        int len = pass & 1 ? h : w, lines = pass & 1 ? w : h, step = (pass & 1 ? w : 1) * n, next = (pass & 1 ? 1 : w) * n;
+        for (i = 0; i < lines; i++)
+            for (c = 0; c < n; c++) {
+                float *p = a + (size_t)i * next + c, sum = 0;
+                for (k = 0; k < len; k++) t[k] = p[(size_t)k * step];
+                for (k = 0; k <= rad && k < len; k++) sum += t[k];
+                for (k = 0; k < len; k++) {
+                    p[(size_t)k * step] = sum / (2 * rad + 1);
+                    if (k + rad + 1 < len) sum += t[k + rad + 1];
+                    if (k - rad >= 0) sum -= t[k - rad];
+                }
+            }
+    }
+    free(t);
+}
+
+/* take the painted ripples out of a picture's water (see Pool) */
+static int *g_wlist, g_nwlist;
+static void split_water(int n)
+{
+    int s = g_wlist[n] / NSPR, i = g_wlist[n] % NSPR, k, c, x, y, pass;
+    Img *im = &g_hd[s][i];
+    Pool *p = &g_pool_hd[s][i];
+    int W = im->w, H = im->h, sz = W * H, hist[256] = { 0 }, cnt = 0, lo = 0, hi = 255, m;
+    float *f = (float *)malloc((size_t)sz * 4 * sizeof *f), sl[3] = { 0 }, sh[3] = { 0 }, nl = 0, nh = 0, L;
+    BYTE *have = (BYTE *)calloc(sz, 1);
+    p->r = (signed char *)calloc(sz, 1);
+    if (!f || !have || !p->r) { free(f); free(have); free(p->w); free(p->r); p->w = NULL; p->r = NULL; return; }
+#define LUMA(q) ((int)(((q) >> 16 & 255) * 77 + ((q) >> 8 & 255) * 151 + ((q) & 255) * 28) >> 8)
+    /* 2 px along the bank keep (most of) the picture as it is: its stones and foam would sway into the
+     * water.  The picture's own border is no bank, there the next tile goes on. */
+    for (k = 0; k < sz; k++) have[k] = im->px[k] >> 24 >= 250 && p->w[k] < 128 ? 1 : 0;
+    for (pass = 1; pass <= 2; pass++)
+        for (k = 0; k < sz; k++) {
+            x = k % W; y = k / W;
+            if (!have[k] && ((x > 0 && have[k - 1] == pass) || (x < W - 1 && have[k + 1] == pass) ||
+                             (y > 0 && have[k - W] == pass) || (y < H - 1 && have[k + W] == pass))) have[k] = (BYTE)(pass + 1);
+        }
+    for (k = 0; k < sz; k++) if (have[k] > 1 && p->w[k] >= 128) p->w[k] = (BYTE)(have[k] == 2 ? 60 : 127);
+    for (k = 0; k < sz; k++) {
+        DWORD q = im->px[k];
+        int in = p->w[k] >= 128 && q >> 24 >= 250;
+        have[k] = (BYTE)in;
+        f[4 * k] = in ? (float)(q & 255) : 0; f[4 * k + 1] = in ? (float)(q >> 8 & 255) : 0;
+        f[4 * k + 2] = in ? (float)(q >> 16 & 255) : 0; f[4 * k + 3] = (float)in;
+        if (in) { hist[LUMA(q)]++; cnt++; }
+    }
+    if (cnt < 20) { free(f); free(have); free(p->w); free(p->r); p->w = NULL; p->r = NULL; return; }
+    for (m = 0, k = 0; k < 256; k++) { m += hist[k]; if (m >= cnt / 5) { lo = k; break; } }
+    for (m = 0, k = 255; k >= 0; k--) { m += hist[k]; if (m >= cnt / 12 + 1) { hi = k; break; } }
+    for (k = 0; k < sz; k++)
+        if (have[k]) {
+            DWORD q = im->px[k];
+            int l = LUMA(q);
+            if (l <= lo) { for (c = 0; c < 3; c++) sl[c] += q >> (8 * c) & 255; nl++; }
+            if (l >= hi) { for (c = 0; c < 3; c++) sh[c] += q >> (8 * c) & 255; nh++; }
+        }
+    for (c = 0; c < 3; c++) p->dir[c] = (int)(sh[c] / nh - sl[c] / nl + 0.5f);
+    L = (p->dir[2] * 77 + p->dir[1] * 151 + p->dir[0] * 28) / 256.0f;
+    if (L < 12) L = 12;
+    blur3(f, W, H, 4, W / 46 > 1 ? W / 46 : 1);
+    for (k = 0; k < sz; k++) {
+        DWORD q = im->px[k], o = q & 0xFF000000u;
+        float a = f[4 * k + 3], b[3];
+        int w = p->w[k], v;
+        if (!w || a < 1e-4f) { if (!have[k]) continue; }
+        for (c = 0; c < 3; c++) b[c] = f[4 * k + c] / a;
+        if (have[k]) {
+            v = (int)floor((LUMA(q) - (b[2] * 77 + b[1] * 151 + b[0] * 28) / 256) * 64 / L + 0.5);
+            p->r[k] = (signed char)(v > 127 ? 127 : v < -127 ? -127 : v);
+        }
+        for (c = 0; c < 3; c++) {
+            int old = q >> (8 * c) & 255, al = q >> 24;
+            v = (int)(old + (b[c] * al / 255 - old) * w / 255 + 0.5f);
+            o |= (DWORD)(v < 0 ? 0 : v > al ? al : v) << (8 * c);
+        }
+        im->px[k] = o;
+    }
+    /* towards the picture's border the ripples fade: what sways there comes from the next tile, which this
+     * one does not know (the pattern of water.c runs on across the join) */
+    for (k = 0; k < sz; k++) f[k] = im->px[k] >> 24 >= 250 ? 1.0f : 0.0f;
+    blur3(f, W, H, 1, W / 77 > 1 ? W / 77 : 1);
+    for (k = 0; k < sz; k++)
+        if (p->r[k]) {
+            float e = (f[k] - 0.55f) * 2.6f;       /* 0.5 on a straight border, 1 well inside */
+            x = k % W; y = k / W;
+            if (x < 6 || y < 6 || x >= W - 6 || y >= H - 6) e = e < 0.4f ? e : 0.4f;
+            p->r[k] = (signed char)(p->r[k] * (e < 0 ? 0 : e > 1 ? 1 : e));
+        }
+    /* carry the ripples a little past the bank, for what sways in from there */
+    for (pass = 0; pass < W / 29 + 1; pass++) {
+        for (y = 0; y < H; y++)
+            for (x = 0; x < W; x++) {
+                int sum = 0, num = 0;
+                k = y * W + x;
+                if (have[k]) continue;
+                if (x > 0 && have[k - 1] == 1) { sum += p->r[k - 1]; num++; }
+                if (x < W - 1 && have[k + 1] == 1) { sum += p->r[k + 1]; num++; }
+                if (y > 0 && have[k - W] == 1) { sum += p->r[k - W]; num++; }
+                if (y < H - 1 && have[k + W] == 1) { sum += p->r[k + W]; num++; }
+                if (num) { p->r[k] = (signed char)(sum * 3 / (num * 4)); have[k] = 2; }
+            }
+        for (k = 0; k < sz; k++) if (have[k] == 2) have[k] = 1;
+    }
+    free(f); free(have);
+}
+
+static void par_for(int n, void (*fn)(int));
+
 static void load_art(void)
 {
     IWICImagingFactory *fac = NULL;
     int s, i, n[NSHEET] = { 0 }, all = 0, o = 0;
     char t[400];
+    static int list[NSHEET * NSPR];
     g_art_loaded = 1;
     for (s = 0; s < NSHEET; s++) {
         char f[32];
@@ -324,11 +449,31 @@ static void load_art(void)
                 if ((px = load_png(fac, p, &w, &h)) == NULL) { g_log("hd sprites: cannot read %s", p); continue; }
                 g_hd[s][i].px = px; g_hd[s][i].w = w; g_hd[s][i].h = h;
                 n[s]++; all++;
+                if (!g_water) continue;
+                _snprintf(p, sizeof p, "%s%s\\%03d_w.png", g_art, g_sheet[s], i);
+                if (GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES) {
+                    int mw, mh, k;
+                    if ((px = load_png(fac, p, &mw, &mh)) == NULL) continue;
+                    if (mw == w && mh == h && (g_pool_hd[s][i].w = (BYTE *)malloc((size_t)w * h)) != NULL) {
+                        for (k = 0; k < w * h; k++) g_pool_hd[s][i].w[k] = (BYTE)(px[k] >> 8);
+                        list[g_nwater++] = s * NSPR + i;
+                    }
+                    free(px);
+                }
             }
         o += _snprintf(t + o, sizeof t - o, " %s %d%s", g_sheet[s], n[s], g_pl8[s] ? "" : " (no original)");
     }
     IWICImagingFactory_Release(fac);
     g_log("hd sprites: pictures from %s:%s", g_art, t);
+    if (g_nwater && wat_alloc()) {
+        LARGE_INTEGER a, b, fq;
+        QueryPerformanceCounter(&a);
+        par_for(WAT_FRAMES, wat_make);
+        g_wlist = list; g_nwlist = g_nwater;
+        par_for(g_nwater, split_water);
+        QueryPerformanceCounter(&b); QueryPerformanceFrequency(&fq);
+        g_log("water: %d pictures move, %d steps; made in %d ms", g_nwater, WAT_FRAMES, (int)((b.QuadPart - a.QuadPart) * 1000 / fq.QuadPart));
+    }
     if (!all) {   /* no HD art installed: keep the game's own look */
         g_log("hd sprites: no pictures in %s; off", g_art);
         g_enabled = 0;
@@ -625,11 +770,37 @@ static const Img *source(int form, int s, int i, const DWORD *pal, DWORD palsum)
  * wide in the middle of it.  A diamond becomes P x P/2, opaque to its corners; a hat P wide with the
  * diamond's P/2 rows last, transparent below the diamond's upper edges (the base pass has drawn that
  * part, under the people); a person or effect its own size. */
+/* the water of picture s, i for a Cached whose px is ready: resampled the same way */
+static void build_water(Cached *c, int s, int i, double ax, double ay, double aw, double ah, int open)
+{
+    const Img *im = &g_hd[s][i];
+    const Pool *p = &g_pool_hd[s][i];
+    size_t k, n = (size_t)im->w * im->h, m = (size_t)c->w * c->h, any = 0;
+    DWORD *src = (DWORD *)malloc(n * 4), *dst = (DWORD *)malloc(m * 4);
+    c->ww = (BYTE *)malloc(m); c->wr = (signed char *)malloc(m);
+    if (src && dst && c->ww && c->wr) {
+        for (k = 0; k < n; k++) src[k] = 0xFF000000u | (DWORD)p->w[k] << 8 | (DWORD)(BYTE)(p->r[k] + 128);
+        resample(src, im->w, im->h, ax, ay, aw, ah, dst, c->w, c->h, open);
+        for (k = 0; k < m; k++) {
+            DWORD a = dst[k] >> 24;
+            c->ww[k] = (BYTE)((dst[k] >> 8 & 255) * (c->px[k] >> 24) / 255);
+            c->wr[k] = (signed char)((int)(dst[k] & 255) - (int)(128 * a / 255));
+            any |= c->ww[k];
+        }
+        memcpy(c->dir, p->dir, sizeof c->dir);
+    }
+    if (!any) { free(c->ww); free(c->wr); c->ww = NULL; c->wr = NULL; }
+    free(src); free(dst);
+}
+
 static void build(Cached *c, int form, int s, int i, double P, const DWORD *pal, DWORD palsum)
 {
     int dw, dh, dd, x, y;
     const Img *im = source(form, s, i, pal, palsum);
+    int wet = im && im == &g_hd[s][i] && g_pool_hd[s][i].w != NULL;
+    double ax, ay, aw, ah;
     free(c->px); c->px = NULL;
+    free(c->ww); free(c->wr); c->ww = NULL; c->wr = NULL;
     if (!im) return;
     if (!is_tile_sheet(s)) {
         double uw = 16, uh = 16.0 * im->h / im->w;
@@ -643,6 +814,7 @@ static void build(Cached *c, int form, int s, int i, double P, const DWORD *pal,
         if ((c->px = (DWORD *)malloc((size_t)dw * dh * 4)) == NULL) return;
         resample(im->px, im->w, im->h, 0, 0, im->w, im->h, c->px, dw, dh, 0);
         c->w = dw; c->h = dh;
+        if (wet) build_water(c, s, i, 0, 0, im->w, im->h, 0);
         return;
     }
     dw = (int)floor(P + 0.5); dd = (int)floor(P / 2 + 0.5);
@@ -654,7 +826,8 @@ static void build(Cached *c, int form, int s, int i, double P, const DWORD *pal,
         dh = dd;
         if (form == F_HAT) { dh = (int)ceil(pic_rows(im) * dd / 30); rows = dh * 30.0 / dd; }
         if ((c->px = (DWORD *)malloc((size_t)dw * dh * 4)) == NULL) return;
-        resample(im->px, im->w, im->h, cell ? 0 : -u, im->h - rows * u, 60 * u, rows * u, c->px, dw, dh, form == F_HAT);
+        ax = cell ? 0 : -u; ay = im->h - rows * u; aw = 60 * u; ah = rows * u;
+        resample(im->px, im->w, im->h, ax, ay, aw, ah, c->px, dw, dh, form == F_HAT);
     }
     if (form == F_PIC) make_opaque(c->px, dw, dh);
     else {
@@ -671,6 +844,7 @@ static void build(Cached *c, int form, int s, int i, double P, const DWORD *pal,
             }
     }
     c->w = dw; c->h = dh;
+    if (wet) build_water(c, s, i, ax, ay, aw, ah, form == F_HAT);
 }
 
 /* ---- recording ------------------------------------------------------------------------------------ */
@@ -1114,7 +1288,7 @@ static void frame_begin(void)
     g_ff = g_next;
     g_nops = 0; g_npool = 0; g_grey = 0;
     g_fbits = GP(G_BACKBUF); g_fstride = g_stride; g_fzoom = GB(G_ZOOM);
-    g_fpx = GI(G_PM_X); g_fpy = GI(G_PM_Y);
+    g_fpx = GI(G_PM_X); g_fpy = GI(G_PM_Y); g_fcols = GI(0x558390); g_frows = GI(0x54CC30);
     g_vx0 = g_vy0 = g_tx0 = g_ty0 = 1 << 30; g_vx1 = g_vy1 = g_tx1 = g_ty1 = -(1 << 30);
     g_rec = 1;
 }
@@ -1224,9 +1398,11 @@ static void __cdecl hk_top(void) { PHASE(4); real_top(); PHASE(5); frame_end(); 
 
 /* ---- re-draw ---------------------------------------------------------------------------------- */
 static int *g_qx, *g_qy; static int g_qcap;
+static int *g_wuv;
 
 int hds_on(void) { return g_enabled; }
 
+static int hds_region_valid(void) { return g_enabled && g_on && g_valid && !g_rec; }
 int hds_lost(void) { return g_enabled && g_on && !g_valid && !g_rec; }
 
 int hds_ready(const unsigned char *bits, int stride)
@@ -1267,6 +1443,8 @@ static struct {
     int black;                               /* smooth zoom: what was not drawn this frame is black */
     double hw, hh, nn;                       /* half a tile, and the edge distance per unit of it */
     Cached *todo[NFORM * NSHEET * NSPR]; int ntodo;
+    int wet; Wat wat; int sway;              /* the water's pattern now; sway: 1/256 px per unit of it */
+    const int *wu, *wv;                      /* per column / row: the place in the pattern, 1/256 texel */
 } R;
 
 static void build_one(int n)
@@ -1284,6 +1462,59 @@ static DWORD mix(DWORD a, DWORD b, int w)      /* a + (b - a) * w / 256, without
 {
     return ((((a & 0xFF00FF) * (256 - w) + (b & 0xFF00FF) * w) >> 8) & 0xFF00FF) |
            ((((a & 0x00FF00) * (256 - w) + (b & 0x00FF00) * w) >> 8) & 0x00FF00);
+}
+
+/* the game stops its water while it is paused or in the background (its main loop at 00460C50) */
+#define G_PAUSED  0x4E1918   /* byte */
+#define G_ACTIVE  0x51BE70   /* int: 1 = the game is the active program */
+static int water_still(void)
+{
+    return *(volatile BYTE *)G_PAUSED != 0 || *(volatile int *)G_ACTIVE != 1 || g_grey > 0;
+}
+static volatile LONG g_saw_water;     /* the picture on the screen holds water */
+/* the water has moved on since it was drawn */
+int hds_water_due(void)
+{
+    return g_saw_water && g_valid && !water_still() && wat_due();
+}
+
+/* the water at X, Y: pixel u, v of picture c with colour p gets its ripples, where they have swayed to, and
+ * the light ones that wander over them */
+static DWORD wat_px(const Cached *c, int u, int v, int X, int Y, DWORD p)
+{
+    const int n = R.wat.n, tu = R.wu[X], tv = R.wv[Y], x0 = tu >> 8 & (n - 1), y0 = tv >> 8 & (n - 1);
+    const DWORD *a = R.wat.t + (size_t)y0 * n, *b = R.wat.t + (size_t)((y0 + 1) & (n - 1)) * n;
+    const int x1 = (x0 + 1) & (n - 1);
+    const DWORD *a2 = R.wat.t2 + (size_t)y0 * n, *b2 = R.wat.t2 + (b - R.wat.t);
+    DWORD t = mix(mix(mix(a[x0], a[x1], tu & 255), mix(b[x0], b[x1], tu & 255), tv & 255),
+                  mix(mix(a2[x0], a2[x1], tu & 255), mix(b2[x0], b2[x1], tu & 255), tv & 255), R.wat.f), o = p & 0xFF000000u;
+    int A = (int)(t >> 8 & 255) - 128, B = (int)(t >> 16 & 255) - 128, h = (int)(t & 255) - R.wat.mean;
+    int su = (u << 8) + A * R.sway, sv = (v << 8) + B * R.sway * 5 / 8, iu, iv, r, s, k;
+    const signed char *q;
+    if (su < 0) su = 0; else if (su > (c->w - 1) * 256 - 1) su = (c->w - 1) * 256 - 1;
+    if (sv < 0) sv = 0; else if (sv > (c->h - 1) * 256 - 1) sv = (c->h - 1) * 256 - 1;
+    if (su < 0) su = 0;
+    if (sv < 0) sv = 0;
+    iu = su >> 8; iv = sv >> 8; su &= 255; sv &= 255;
+    q = c->wr + (size_t)iv * c->w + iu;
+    if (iu + 1 < c->w && iv + 1 < c->h)
+        r = ((q[0] * (256 - su) + q[1] * su) * (256 - sv) + (q[c->w] * (256 - su) + q[c->w + 1] * su) * sv) >> 8;
+    else r = q[0] * 256;
+    s = (r * 15 / 16 + h * 36 + A * 26) * c->ww[(size_t)v * c->w + u] / 255;      /* 64 * 256 = the whole way from dark to light */
+    for (k = 0; k < 3; k++) {
+        int y = (int)(p >> (8 * k) & 255) + s * c->dir[k] / 16384;
+        o |= (DWORD)(y < 0 ? 0 : y > 255 ? 255 : y) << (8 * k);
+    }
+    return o;
+}
+/* pixel u, v of picture c, shown at X, Y */
+__forceinline static DWORD pic_px(const Cached *c, int u, int v, int X, int Y)
+{
+    size_t i = (size_t)v * c->w + u;
+    DWORD p = c->px[i];
+    if (!c->ww || !c->ww[i] || !R.wet) return p;
+    if (!g_saw_water) g_saw_water = 1;
+    return wat_px(c, u, v, X, Y, p);
 }
 
 static int g_offx0, g_offx1, g_offy0, g_offy1;      /* output pixels the frame's tiles cover */
@@ -1340,14 +1571,14 @@ static void band(int n)
                     if (v < 0) v = 0; else if (v >= c->h) v = c->h - 1;
                     if (ub < 0) ub = 0; else if (ub >= b->w) ub = b->w - 1;
                     if (vb < 0) vb = 0; else if (vb >= b->h) vb = b->h - 1;
-                    pa = c->px[(size_t)v * c->w + u]; pb = b->px[(size_t)vb * b->w + ub];
+                    pa = pic_px(c, u, v, X, Y); pb = pic_px(b, ub, vb, X, Y);
                     o[X] = dd <= -0.5 ? pb & 0xFFFFFF : mix(pb, pa, (int)((dd + 0.5) * 256));
                     continue;
                 }
             }
             if (u < 0) u = 0; else if (u >= c->w) u = c->w - 1;
             if (v < 0) v = 0; else if (v >= c->h) v = c->h - 1;
-            o[X] = c->px[(size_t)v * c->w + u] & 0xFFFFFF;
+            o[X] = pic_px(c, u, v, X, Y) & 0xFFFFFF;
         }
     }
     /* 2. people, effects and building tops, in the order the game drew them */
@@ -1380,7 +1611,7 @@ static void band(int n)
                 if (op->trans) {
                     DWORD p = tx[X], a = 256 - op->trans;
                     o[X] = blend(v, ((p >> 8 & 0xFF00FF) * a & 0xFF00FF00) | ((p & 0xFF00FF) * a >> 8 & 0xFF00FF));
-                } else o[X] = blend(v, tx[X]);
+                } else o[X] = blend(v, c->ww && tx[X] >> 24 ? pic_px(c, X - op->ox, Y - op->oy, X, Y) : tx[X]);
             }
         }
     }
@@ -1403,7 +1634,7 @@ static int regrey(const BYTE *bits, int stride, const DWORD *pal)
 {
     static int cnt[256][256];
     BYTE map[256];
-    int x, y, a, b, same = 0, all = 0;
+    int x, y, a, b, same = 0, all = 0, col = 0;
     if (g_grey > 0) return 0;
     memset(cnt, 0, sizeof cnt);
     for (y = g_vy0; y < g_vy1; y++) {
@@ -1417,9 +1648,11 @@ static int regrey(const BYTE *bits, int stride, const DWORD *pal)
         map[a] = (BYTE)(t ? best : a);
         if (!t) continue;
         p = pal[best];
-        if (abs((int)(p & 255) - (int)(p >> 8 & 255)) > 24 || abs((int)(p & 255) - (int)(p >> 16 & 255)) > 24) return 0;
-        same += cnt[a][best]; all += t;
+        all += t;
+        if (abs((int)(p & 255) - (int)(p >> 8 & 255)) > 24 || abs((int)(p & 255) - (int)(p >> 16 & 255)) > 24) col += t;
+        else same += cnt[a][best];
     }
+    if (col > all * 0.02) return 0;       /* (a few may: colours new in a frame greyed by hds_grey_apply) */
     if (same < all * 0.75) return 0;      /* (the "Game Paused" sign lies over up to 1/6 of the view) */
     if (!g_fc0) g_fc0 = (BYTE *)malloc((size_t)g_stride * BUF_H);
     if (g_fc0) memcpy(g_fc0, g_fc, (size_t)g_stride * BUF_H);
@@ -1445,6 +1678,26 @@ static int grey_undone(const BYTE *bits, int stride)
     memcpy(g_fc, g_fc0, (size_t)g_stride * BUF_H);
     g_grey = 0;
     return 1;
+}
+
+/* The game greys a frame once, when the message or the Forum opens.  A frame we have it draw meanwhile is
+ * greyed here the same way: hds_grey_table before the drawing, hds_grey_apply after it. */
+int hds_grey_table(unsigned char *map)
+{
+    if (!hds_region_valid() || g_grey <= 0) return 0;
+    memcpy(map, g_greypal, 256);
+    return 1;
+}
+
+void hds_grey_apply(const unsigned char *map)
+{
+    BYTE *bits = (BYTE *)g_fbits;
+    int x, y;
+    if (!hds_region_valid()) return;
+    for (y = g_vy0; y < g_vy1; y++) {
+        BYTE *q = bits + (size_t)y * g_fstride;
+        for (x = g_vx0; x < g_vx1; x++) q[x] = map[q[x]];
+    }
 }
 
 int hds_composite(DWORD *out, int ow, int oh, const int *cx, const int *cy, double F, int Sx, int Sy,
@@ -1477,7 +1730,8 @@ int hds_composite(DWORD *out, int ow, int oh, const int *cx, const int *cy, doub
     if (!R.palsum) R.palsum = 1;
     if (ow + oh > g_qcap) {
         free(g_qx); g_qcap = (ow + oh) * 2;
-        if ((g_qx = (int *)malloc((size_t)g_qcap * sizeof(int))) == NULL) { g_qcap = 0; return 0; }
+        if ((g_qx = (int *)malloc((size_t)g_qcap * 2 * sizeof(int))) == NULL) { g_qcap = 0; return 0; }
+        g_wuv = g_qx + g_qcap;
     }
     g_qy = g_qx + ow;
     /* the logical pixel nearest to each output column / row */
@@ -1523,12 +1777,31 @@ int hds_composite(DWORD *out, int ow, int oh, const int *cx, const int *cy, doub
             if (op->kind == OP_HAT) op->oy += dd - op->c->h;
         }
     }
+    R.wet = g_nwater && wat_now(R.P, water_still(), &R.wat);
+    g_saw_water = 0;
+    if (R.wet) {       /* the pattern lies on the map: a tile is WAT_TILE texels wide and half as high */
+        double q = 256.0 * WAT_TILE / (1 << R.wat.level), per = 256.0 * R.wat.n;
+        R.sway = (int)(R.P * 256 * 0.034 / 64 + 0.5);
+        for (X = 0; X < ow; X++) g_wuv[X] = (int)fmod((g_fpx + (X + 0.5 - Sx) / R.P) * q + R.wat.du * 256 + per * 64, per);
+        for (Y = 0; Y < oh; Y++) g_wuv[ow + Y] = (int)fmod((g_fpy * 0.25 + (Y + 0.5 - Sy) / R.P) * 2 * q + R.wat.dv * 256 + per * 64, per);
+        R.wu = g_wuv; R.wv = g_wuv + ow;
+    }
     par_for((oh + BAND - 1) / BAND, band);
     QueryPerformanceCounter(&t1); QueryPerformanceFrequency(&fq);
     PHASE(0);
     g_stat_ms = g_stat_ms * 0.95 + 0.05 * (double)(t1.QuadPart - t0.QuadPart) * 1000.0 / fq.QuadPart;
     g_stat_built += R.ntodo;
     return 1;
+}
+
+/* the buffer the last recorded frame was drawn in (the game makes its buffers once, at the start) */
+unsigned char *hds_frame_bits(void) { return (unsigned char *)g_fbits; }
+
+/* the part of the map the recorded frame holds; 0 = there is no frame */
+int hds_region(int *px, int *py, int *cols, int *rows)
+{
+    *px = g_fpx; *py = g_fpy; *cols = g_fcols; *rows = g_frows;
+    return hds_region_valid();
 }
 
 void hds_frame(int *zoom, int *px, int *py, int *x0, int *y0, int *x1, int *y1)
@@ -1571,6 +1844,7 @@ void hds_setup(const char *game_dir, const char *ini, void (*log)(const char *fm
     g_enabled = GetPrivateProfileIntA("Style", "HDSprites", 0, ini) != 0;
     if (!g_enabled) return;
     g_smooth = GetPrivateProfileIntA("Style", "HDSmoothEdges", 1, ini) != 0;
+    g_water = wat_setup(ini, log);
     strncpy(g_dir, game_dir, sizeof g_dir - 1);
     /* CITYFIXT numbers that keep the original picture although an HD one exists (default none) */
     GetPrivateProfileStringA("Style", "HDKeep", "", a, sizeof a, ini);

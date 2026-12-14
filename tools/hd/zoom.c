@@ -119,16 +119,19 @@ static void region_for(double P, double cx, double cy, Region *r)
     if (r->py < 0) r->py = 0;
 }
 
-static int region_has(double P, double cx, double cy)
+static int holds(int px, int py, int cols, int rows, double P, double cx, double cy)
 {
-    int px = GI(G_PM_X), py = GI(G_PM_Y);
     double x1 = cx + g_W / P, y1 = cy + 4 * g_H / P;
     if (cx < 0) cx = 0;                                   /* the window can be larger than the map */
     if (cy < 0) cy = 0;
     if (x1 > 80) x1 = 80;
     if (y1 > 160) y1 = 160;
-    if (GI(G_PM_ROWS) >= g_capr[2] && y1 - cy > g_capr[2]) y1 = cy = py;   /* nearly all of it: the last rows are only its tip */
-    return cx >= px - 1e-6 && cy >= py - 1e-6 && x1 <= px + GI(G_PM_COLS) + 1e-6 && y1 <= py + GI(G_PM_ROWS) + 1e-6;
+    if (rows >= g_capr[2] && y1 - cy > g_capr[2]) y1 = cy = py;   /* nearly all of it: the last rows are only its tip */
+    return cx >= px - 1e-6 && cy >= py - 1e-6 && x1 <= px + cols + 1e-6 && y1 <= py + rows + 1e-6;
+}
+static int region_has(double P, double cx, double cy)
+{
+    return holds(GI(G_PM_X), GI(G_PM_Y), GI(G_PM_COLS), GI(G_PM_ROWS), P, cx, cy);
 }
 
 /* first use, or the game chose a level of its own: start at that level's old look */
@@ -238,17 +241,22 @@ static double now_ms(void)
 /* give the game this region and let it draw the frame now */
 static void redraw(const Region *r)
 {
-    BYTE *bb = GP(G_BACKBUF);
+    BYTE *bb = GP(G_BACKBUF), *to = hds_frame_bits();
     double t = now_ms();
-    int other = GB(G_ZOOM) != r->L;
+    int other = GB(G_ZOOM) != r->L, grey;
+    BYTE map[256];
+    grey = hds_grey_table(map);
     g_own = 1; g_want = *r; g_have_want = 1;
-    GP(G_BACKBUF) = GP(G_INTERNAL);
+    /* the buffer the city on show was drawn in; with a message up that is not always G_INTERNAL, and the
+     * window would go on showing the old frame */
+    GP(G_BACKBUF) = to ? to : GP(G_INTERNAL);
     ((void (__cdecl *)(int))(ULONG_PTR)FN_REFRESH_ZOOM)(r->L);
     ((void (__cdecl *)(int, int))(ULONG_PTR)FN_LOAD_GFX)(0, r->L);
     if (other) ((void (__cdecl *)(void))(ULONG_PTR)FN_SWAP_CIRCUS)();      /* that loaded the empty ones: keep this year's crowd */
     put_region(r);
     GB(G_UPDATE_MAP) = 1;
     ((void (__cdecl *)(void))(ULONG_PTR)FN_SHOW_CITY)();
+    if (grey) hds_grey_apply(map);
     GP(G_BACKBUF) = bb;
     g_have_want = 0; g_own = 0;
     g_n_redraw++;
@@ -321,11 +329,13 @@ void zm_tick(void)
         clamp_cam(g_P, &g_cx, &g_cy);
         region_for(g_P, g_cx, g_cy, &r);
         if (r.L != GB(G_ZOOM) || !region_has(g_P, g_cx, g_cy)) { redraw(&r); paint(); return; }
-        {   /* the frame was lost and the game, paused or in the background, draws no new one: do it once */
+        {   /* the frame was lost, or the window's size changed and the frame on show does not fill it, and
+             * the game, paused, in the background or with a message up, draws no new one: do it once */
             static double since;
-            if (!hds_lost()) since = 0;
+            int a, b, c, d;
+            if (!hds_lost() && (!hds_region(&a, &b, &c, &d) || holds(a, b, c, d, g_P, g_cx, g_cy))) since = 0;
             else if (since == 0) since = t;
-            else if (since > 0 && t - since > 400) { redraw(&r); paint(); since = hds_lost() ? -1 : 0; }
+            else if (since > 0 && t - since > 400) { redraw(&r); paint(); since = -1; }
         }
         return;
     }

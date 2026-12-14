@@ -415,3 +415,44 @@ Known/expected on a modern PC:
    apart are identical), all four map rotations, near, middle and far zoom, Crowd=1, 2 and 5.  The
    game's own memory was summed before and after each step of the crowd: never changed.  A frame
    takes about 2 ms as before.  NOT tested: the standard exe, riots and invasions with the crowd.
+
+22. Moving water (c2hd.dll + tools\hd\water.c; [Style] WaterAnim=1, 0 = still; needs HDSprites=1).
+   The original moves its water by turning eight palette colours, 3 steps a second; the HD pictures
+   have no palette, so their water stood still.  Now the painted ripples sway and light ripples
+   wander over them, without visible steps, on 119 pictures: rivers, bridges, aqueducts,
+   reservoirs, fountains, wells, baths, and the forum, statue, garden and villa pools.  The pattern
+   lies on the map, so it runs on from tile to tile and stays in place when you scroll or zoom.
+   Where a picture has water is told by NNN_w.png beside it, written by
+   AssetExport\hd\gen\water\make_masks.py; run that again after changing a water picture.
+   Only drawing: it reads whether the game is paused or in the background and changes nothing.
+   How it works: design\city_hd_sprites.md, 4d.
+   Tested (scratch copy, on a desktop of its own): near, middle and far zoom; 120 pictures in a row
+   differ only in the water (and the game's own flags); paused = identical pictures; scrolled =
+   the same water in the same place.  A frame takes 2 to 3 ms.  NOT tested: the standard exe, every
+   garden pool and well in a city, map rotation.
+
+23. Docked Toolbox, top bar, tribute and the way people face (c2hd.dll + tools\hd\dock.inc).
+   [Style] Layout=docked (classic = the floating windows and the status bar as before).  Needs
+   Toolbox=imperial and CAESAR2_WIDE.EXE; with CAESAR2.EXE the classic windows stay.
+   * The Toolbox is part of the screen at the left, without a title bar.  Hide or show it with the
+     button at the top left, with Tab ([Style] ToolboxKey=, a letter, a digit or empty) or with
+     Window > Hide Toolbox.  Its zoom buttons are gone (use the wheel) and the rest is laid out
+     anew, the province's Toolbox too.
+   * A bar at the top shows the population, the treasury with the profit of the month, the month
+     and year, and what is under the pointer.  It replaces the status bar.
+   * In a battle the game's own windows come back, and go again afterwards.
+   * Forum > Treasurer has a chart of the tribute paid each year, from the .trend file beside the
+     saved game; years before this version are missing from it.
+   * The city behind an open message now fills the window after its size changed, and stays HD.
+   Only drawing and windows: nothing in the rules of the game changed.
+   Tested (scratch copy, on a desktop of its own): 2560 x 1440 and 1920 x 1080, changing the
+   window's size with and without a message, city and province, Forum pages, Layout=classic,
+   Toolbox=classic, SmoothZoom=0, CAESAR2.EXE.  NOT tested: a whole battle (only the windows
+   coming and going), the Oracle and Centurion pages, sound.
+
+24. New people (hd\LTLMEN1B; made by AssetExport\hd\gen\people\make_people.py).
+   168 pictures at 64 x 64: seven kinds of people, each in its own colours, 8 headings with 3 steps.
+   Picture = set + 3 x heading + step; sets 0, 27, 54, 81, 110, 137, 166; headings on the screen
+   0 right-up, 1 right, 2 right-down ... 7 up.  6, 7 and 0 show the back, so nobody seems to walk
+   backwards.  The waving rioter keeps his old pictures.
+   Tested in a city.  NOT seen there: rioters, raiders, centurions.

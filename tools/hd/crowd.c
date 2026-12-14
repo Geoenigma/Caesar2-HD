@@ -52,14 +52,10 @@ static BYTE g_isdoor[MAP * MAP];
 static DWORD g_seed = 0x2545F491;
 static void (__cdecl *real_tick)(void);
 
-/* LTLMEN1B pictures of a walk, for the screen headings right-up, right-down, left-down, left-up (roads
- * have no others): a stride, legs together, a stride.  Picked so that a man keeps his clothes from step
- * to step, and every one has an HD picture.  137..160 are citizens the game itself never shows. */
-static const BYTE WALK[3][4][3] = {
-    { { 140, 138, 142 }, { 143, 144, 145 }, { 149, 150, 151 }, { 155, 156, 157 } },
-    { {  57,  54,  56 }, {  62,  61,  62 }, {  70,  72,  71 }, {  72,  73,  74 } },
-    { {  27,  28,  30 }, {  33,  32,  35 }, {  39,  41,  42 }, {  44,  46,  42 } },
-};
+/* LTLMEN1B pictures of a walk, as the game numbers them (0x4B83CD): set + 3 * heading on the screen
+ * (0 right-up, 1 right, 2 right-down ... 7 up) + stride, passing, other stride.  137..160 are citizens the
+ * game itself never shows. */
+static const BYTE WALK[3] = { 137, 54, 27 };
 
 static const signed char DX[8] = { 0, 1, 1, 1, 0, -1, -1, -1 }, DY[8] = { -1, -1, 0, 1, 1, 1, 0, -1 };
 
@@ -219,7 +215,7 @@ int crowd_at(int cell, int zoom, CrowdMan *out, int max)
         }
         out[n].dx = ofs[d * 16 + s] + (v[0][0] * (6 - k) + v[1][0] * k) / 6;
         out[n].dy = ofs[128 + d * 16 + s] + (v[0][1] * (6 - k) + v[1][1] * k) / 6;
-        out[n].image = WALK[m->look][d >> 1][(s & 3) == 2 ? 2 : s & 1];
+        out[n].image = WALK[m->look] + d * 3 + ((s & 3) == 2 ? 2 : s & 1);
         out[n].trans = m->in ? 255 - s * 17 : m->out ? s * 17 : 0;
         n++;
     }

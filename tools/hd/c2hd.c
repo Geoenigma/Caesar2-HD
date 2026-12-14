@@ -93,6 +93,7 @@
 #define IAT_WinHelpA          0x56E6A4
 #define IAT_TrackPopupMenu    0x56E6B0
 #define IAT_GetCursorPos      0x56E6D0
+#define IAT_SetScrollRange    0x56E6BC
 #define IAT_DrawTextA         0x56E6D4
 #define IAT_GetOpenFileNameA  0x56E770
 #define IAT_GetSaveFileNameA  0x56E774
@@ -154,6 +155,7 @@ static BOOL (WINAPI *real_GetWindowRect)(HWND, LPRECT);
 static BOOL (WINAPI *real_SetWindowPos)(HWND, HWND, int, int, int, int, UINT);
 static BOOL (WINAPI *real_ClientToScreen)(HWND, LPPOINT);
 static BOOL (WINAPI *real_GetCursorPos)(LPPOINT);
+static BOOL (WINAPI *real_SetScrollRange)(HWND, int, int, int, BOOL);
 static BOOL (WINAPI *real_SetCursorPos)(int, int);
 static BOOL (WINAPI *real_TrackPopupMenu)(HMENU, UINT, int, int, int, HWND, const RECT *);
 static BOOL (WINAPI *real_InvalidateRect)(HWND, const RECT *, BOOL);
@@ -430,6 +432,8 @@ static DWORD lerp(DWORD a, DWORD b, int w)
  * Fill the space under the art with an empty carved panel in the Toolbox's own marble colours, so
  * the column ends like the relief panel above it instead of in black. */
 static HWND g_tb_wnd;
+static int g_dock_l, g_dock_t;          /* the strips kept free at the main window's left and top now (real pixels) */
+static void dock_toggle(void);
 
 static int is_toolbox(HWND w)
 {
@@ -1096,12 +1100,19 @@ static void legend_into(DWORD *out, int X0, int Y0, int ow, int oh)
  * from the picture (a pressed button is about half as bright).  The pointer is mapped back: over a
  * tile the game sees the middle of its own button, over the minimap the matching point of its
  * minimap, elsewhere a point on its relief (which does nothing); the same holds for MSG.pt read
- * through ScreenToClient.  The province and battle Toolboxes stay as they are. */
+ * through ScreenToClient.  The province's Toolbox (same size, fewer buttons, the name of the province
+ * in place of the selector) is done the same way; the battle's stays as it is. */
 static int g_tb_style = 1;              /* [Style] Toolbox: 1 imperial, 0 classic */
 static int g_imp_ready;                 /* GDI+ kit: 0 not tried, 1 ready, -1 unavailable */
+#define G_MAPWND(i) (*(HWND *)(0x51B4F0 + 4 * (i)))    /* the city's window, the province's */
 #define TB_W 162
 #define TB_H 418
 #define TB_DENARII 0x55B348
+#define GI(a) (*(volatile int *)(a))
+#define G_DENARII     0x55B348
+#define G_MONTH       0x5510E4
+#define G_YEAR        0x5510F8
+#define G_POPULATION  0x558358
 #define TB_REPORT 0x56C58C       /* byte: the map report the Toolbox shows, 0 Geography .. 9 Markets (found by
                                   * picking each from the list and comparing memory) */
 typedef struct { short x, y, w, h, mid; } TbEl;   /* a button in the game's picture; mid: luminance between up and down */
@@ -1112,6 +1123,17 @@ static const TbEl g_tb_el[24] = {
     {4,274,27,25,83},{36,274,30,25,88},{67,274,30,25,88},{98,274,30,25,66},{129,274,30,25,88},
     {4,302,27,25,90},{36,302,30,25,85},{67,302,30,25,93},{98,302,30,25,98},{129,302,30,25,83}
 };
+/* the province's, on the tiles of imperial.cpp: Trading Post on Forums, Port on Water, Order Cohort on
+ * Sanitation (0x464DA6 has the rectangles, group 0x33 of C2.ENG the names) */
+static const TbEl g_tb_pel[24] = {
+    {3,188,26,26,66},{29,188,26,26,63},{55,188,26,26,66},{81,188,26,26,75},{107,188,26,26,86},{133,188,26,26,67},
+    {3,215,52,26,95},{55,215,52,26,106},{107,215,52,26,91},
+    {4,246,27,25,0},{36,246,30,25,64},{0,0,0,0,0},{67,246,30,25,76},{129,246,30,25,75},
+    {4,274,27,25,0},{129,274,30,25,70},{98,246,30,25,80},{67,274,30,25,52},{98,274,30,25,65},
+    {36,274,30,25,70},{0,0,0,0,0},{0,0,0,0,0},{0,0,0,0,0},{0,0,0,0,0}
+};
+static int g_tb_prov;                   /* the province's panel is up */
+#define TB_EL (g_tb_prov ? g_tb_pel : g_tb_el)
 static unsigned char g_tb_idx[TB_H * TB_W];
 static DWORD g_tb_rgb[TB_H * TB_W];
 static int g_tb_full;                   /* the whole picture has been seen */
@@ -1153,14 +1175,22 @@ static unsigned tb_pressed_bits(void)
     unsigned bits = 0;
     int e, x, y;
     for (e = 0; e < 24; e++) {
-        const TbEl *b = &g_tb_el[e];
+        const TbEl *b = &TB_EL[e];
         double s = 0;
+        if (!b->mid) continue;
         for (y = b->y; y < b->y + b->h; y++)
             for (x = b->x; x < b->x + b->w; x++) {
                 DWORD v = g_tb_rgb[y * TB_W + x];
                 s += 0.299 * (v >> 16 & 255) + 0.587 * (v >> 8 & 255) + 0.114 * (v & 255);
             }
         if (s / (b->w * b->h) < b->mid * lf) bits |= 1u << e;
+#ifdef C2HD_TEST
+        {
+            static double was[2][24];
+            s /= b->w * b->h * lf;
+            if (s - was[g_tb_prov][e] > 4 || was[g_tb_prov][e] - s > 4) { was[g_tb_prov][e] = s; log_line("tb light %d/%d %.0f (mid %d)", g_tb_prov, e, s, b->mid); }
+        }
+#endif
     }
     return bits;
 }
@@ -1225,12 +1255,24 @@ static int tb_blit(HDC dst, HWND wnd, int dx, int dy, int w, int h, HDC src, int
     const unsigned char *bits;
     int stride, bh, y;
     if (!g_tb_style || dx != 0 || dy < 0 || dy + h > TB_H || w < TB_W) return 0;
-    if (*(volatile BYTE *)G_MAP_MODE != 0) {   /* the province or battle Toolbox: as it is */
+    if (*(volatile BYTE *)G_MAP_MODE > 1) {   /* the battle Toolbox: as it is */
         g_tb_on = 0; g_tbv.hot = g_tbv.pressed = g_tb_down = TBE_NONE;
         return 0;
     }
     if (!g_imp_ready) g_imp_ready = imp_init(g_dir, g_ini) ? 1 : -1;
     if (g_imp_ready < 0) return 0;
+    if (g_tb_prov != (*(volatile BYTE *)G_MAP_MODE == 1)) {    /* the other map's buttons: its whole picture comes first */
+        g_tb_prov = !g_tb_prov;
+        g_tb_full = 0; g_tb_on = 0; g_tb_mw = 0;
+        g_tbv.hot = g_tbv.pressed = g_tb_down = TBE_NONE;
+        imp_tb_view(g_tb_prov);
+    }
+    if (g_tb_prov && G_MAPWND(1)) {
+        char t[64];
+        t[0] = 0;
+        GetWindowTextA(G_MAPWND(1), t, sizeof t);
+        MultiByteToWideChar(CP_ACP, 0, !_strnicmp(t, "Province of ", 12) ? t + 12 : t, -1, g_tbv.place, 64); g_tbv.place[63] = 0;
+    }
     hb = (HBITMAP)GetCurrentObject(src, OBJ_BITMAP);
     if (!hb || GetObjectA(hb, sizeof ds, &ds) != sizeof ds || ds.dsBm.bmBitsPixel != 8 || !ds.dsBm.bmBits) return 0;
     bh = ds.dsBmih.biHeight < 0 ? -ds.dsBmih.biHeight : ds.dsBmih.biHeight;
@@ -1249,8 +1291,8 @@ static int tb_blit(HDC dst, HWND wnd, int dx, int dy, int w, int h, HDC src, int
         set_tint(((DWORD)e->rgbRed << 16) | ((DWORD)e->rgbGreen << 8) | e->rgbBlue);
     }
     tb_convert(ct);
-    g_tbv.sel = tb_pressed_bits();
-    tb_render(wnd, dst, dy == 24 && h <= 162 ? 1 : 0);
+    if (!g_tint_grey) g_tbv.sel = tb_pressed_bits();       /* greyed: as it was */
+    tb_render(wnd, dst, !g_tb_prov && dy == 24 && h <= 162 ? 1 : 0);
     return 1;
 }
 
@@ -1270,9 +1312,19 @@ static void tb_to_game(int x, int y, int *gx, int *gy)
     const RECT *r;
     if (g_tb_down == TBE_MAP && GetCapture() == g_tb_wnd) e = TBE_MAP;            /* dragging on the minimap */
     else if (g_tb_down != TBE_NONE && GetCapture() == g_tb_wnd && e != g_tb_down) e = TBE_NONE;
-    if (e >= 0 && e < 24) { *gx = g_tb_el[e].x + g_tb_el[e].w / 2; *gy = g_tb_el[e].y + g_tb_el[e].h / 2; return; }
+    if (e >= 0 && e < 24) { const TbEl *b = &TB_EL[e]; *gx = b->x + b->w / 2; *gy = b->y + b->h / 2; return; }
     r = e >= 0 ? &g_tbl.r[e] : NULL;
-    if (e == TBE_MAP || e == TBE_HEADER) {
+    if (e == TBE_MAP && g_tb_prov) {
+        int w = r->right - r->left, h = r->bottom - r->top;
+        int px = w > 0 ? (int)((long long)(x - r->left) * 120 / w) : 0, py = h > 0 ? (int)((long long)(y - r->top) * 120 / h) : 0;
+        if (px < 0) px = 0;
+        if (px > 119) px = 119;
+        if (py < 0) py = 0;
+        if (py > 119) py = 119;
+        *gx = 21 + px; *gy = 45 + py;
+        return;
+    }
+    if (e == TBE_MAP || (e == TBE_HEADER && !g_tb_prov)) {
         int w = r->right - r->left, h = r->bottom - r->top, hh = e == TBE_MAP ? 162 : 24, y0 = e == TBE_MAP ? 24 : 0;
         int px = w > 0 ? (int)((long long)(x - r->left) * TB_W / w) : 0, py = h > 0 ? (int)((long long)(y - r->top) * hh / h) : 0;
         if (px < 0) px = 0;
@@ -1287,7 +1339,7 @@ static void tb_to_game(int x, int y, int *gx, int *gy)
 
 static int tb_mapping(HWND h)
 {
-    return h && h == g_tb_wnd && g_tb_on && *(volatile BYTE *)G_MAP_MODE == 0;
+    return h && h == g_tb_wnd && g_tb_on && *(volatile BYTE *)G_MAP_MODE == g_tb_prov;
 }
 
 /* a mouse message for the Toolbox: 1 = taken here, else *lp now in the game's real units */
@@ -1311,7 +1363,7 @@ static int tb_mouse(HWND h, UINT m, LPARAM *lp)
             g_tbv.pressed = TBE_NONE;
             if (GetCapture() == h) ReleaseCapture();
             tb_present();
-            if (e == TBE_SEAL) PostMessageA(h, WM_SYSCOMMAND, SC_CLOSE, 0);
+            if (e == TBE_SEAL) { if (g_dock_t) dock_toggle(); else PostMessageA(h, WM_SYSCOMMAND, SC_CLOSE, 0); }
         }
         if (m != WM_MOUSEMOVE || g_tbv.pressed == TBE_SEAL) return 1;
     }
@@ -1368,7 +1420,7 @@ static void tb_popup(POINT *p, UINT *fl)
         mi.cbSize = sizeof mi;
         real_GetWindowRect(g_tb_wnd, &wr);
         if (!GetMonitorInfoA(MonitorFromWindow(g_tb_wnd, MONITOR_DEFAULTTONEAREST), &mi)) mi.rcWork = wr;
-        if (wr.left - mi.rcWork.left >= 240 || mi.rcWork.right - wr.right < 240) {
+        if (!g_dock_t && (wr.left - mi.rcWork.left >= 240 || mi.rcWork.right - wr.right < 240)) {
             c.x = wr.left - 2; *fl = (*fl & ~(TPM_CENTERALIGN | TPM_LEFTALIGN)) | TPM_RIGHTALIGN;
         } else {
             c.x = wr.right + 2; *fl &= ~(TPM_CENTERALIGN | TPM_RIGHTALIGN);
@@ -1421,6 +1473,26 @@ static BOOL WINAPI hook_WinGBitBlt(HDC dst, int dx, int dy, int w, int h, HDC sr
 
 /* The city view with HD sprites: the whole window drawn anew from the recorded frame, at the smooth
  * zoom's scale and place (zoom.c), or enlarged by f as everything else.  0 = not a city frame. */
+#ifdef C2HD_TEST
+/* test builds only: WM_APP + 0x52 writes the next wParam city pictures to dump\\NNN.bmp */
+static int g_dump, g_dump_n;
+static void test_dump(int ow, int oh)
+{
+    char p[MAX_PATH];
+    FILE *f;
+    BITMAPFILEHEADER fh = { 0x4D42, 0, 0, 0, sizeof fh + sizeof(BITMAPINFOHEADER) };
+    BITMAPINFOHEADER bh = { sizeof bh, 0, 0, 1, 32, 0 };
+    static DWORD first;
+    if (!first) first = GetTickCount();
+    if (g_dump <= 0) return;
+    g_dump--;
+    bh.biWidth = ow; bh.biHeight = -oh;
+    _snprintf(p, sizeof p, "%sdump\\%03d_%lu.bmp", g_dir, g_dump_n++, (unsigned long)(GetTickCount() - first));
+    if ((f = fopen(p, "wb")) == NULL) return;
+    fwrite(&fh, sizeof fh, 1, f); fwrite(&bh, sizeof bh, 1, f); fwrite(g_out, 4, (size_t)ow * oh, f); fclose(f);
+}
+#endif
+
 static int city_blit(HDC dst, HWND wnd, double f, const unsigned char *bits, int stride, const DWORD *pal, WaterView *wv)
 {
     int ow, oh, Sx, Sy, z, px, py, x0, y0, x1, y1, Y, smooth = zm_on() && zm_is_city(wnd), wov, cov;
@@ -1445,6 +1517,9 @@ static int city_blit(HDC dst, HWND wnd, double f, const unsigned char *bits, int
     axis_at(cx, 0, ow, F, -Sx / F - 1, smooth ? x0 : 0, smooth ? x1 - x0 : stride);
     axis_at(cy, 0, oh, F, -Sy / F, smooth ? y0 : 0, smooth ? y1 - y0 : y1);
     if (!hds_composite(g_out, ow, oh, cx, cy, F, Sx, Sy, bits, stride, pal)) return 0;
+#ifdef C2HD_TEST
+    test_dump(ow, oh);
+#endif
     wov = wv && g_water; cov = wv && g_cov_cur;
     if (wov || cov)
         for (Y = 0; Y < oh; Y++) {
@@ -1852,9 +1927,15 @@ static BOOL WINAPI hook_GetWindowRect(HWND hwnd, LPRECT rc)
  * So the point is given relative to the monitor the game window is on, stretched to the game's
  * screen; a cursor on another monitor is reported at the centre, which scrolls nothing.  (On a
  * monitor left of the primary one every point was negative, so the map kept scrolling left.) */
+#ifdef C2HD_TEST
+static POINT g_test_pt; static int g_test_pt_on;     /* where the last posted mouse message was: the real pointer may be on another desktop */
+#endif
 static BOOL WINAPI hook_GetCursorPos(LPPOINT pt)
 {
     BOOL r = real_GetCursorPos(pt);
+#ifdef C2HD_TEST
+    if (pt && g_test_pt_on) { *pt = g_test_pt; r = TRUE; }
+#endif
     HWND main = *(HWND *)0x51B9B4;
     MONITORINFO mi;
     POINT p, q;
@@ -1960,8 +2041,14 @@ static void rect_to_real(double f, int *x, int *y, int *w, int *h, int move, int
     if (move) { *x = L2R(lx, f); *y = L2R(ly, f); }
 }
 
+#include "dock.inc"
+
 static BOOL WINAPI hook_SetWindowPos(HWND h, HWND after, int x, int y, int w, int hh, UINT fl)
 {
+    RECT d;
+    if (dock_rect(h, &d)) {     /* its place is ours while the Toolbox is docked; showing and hiding stays the game's */
+        return real_SetWindowPos(h, after, d.left, d.top, d.right - d.left, d.bottom - d.top, (fl & ~(SWP_NOMOVE | SWP_NOSIZE)) | SWP_NOACTIVATE);
+    }
     rect_to_real(pf(h), &x, &y, &w, &hh, !(fl & SWP_NOMOVE), !(fl & SWP_NOSIZE), h);
     return real_SetWindowPos(h, after, x, y, w, hh, fl);
 }
@@ -2071,17 +2158,40 @@ static LRESULT CALLBACK game_wndproc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         RemovePropA(h, PROP_OLD);
         return CallWindowProcA(old, h, m, wp, lp);
     }
+    if (g_dock) {
+        HWND main = *(HWND *)G_MAIN_WND;
+        if (h == main && main) {
+            if (m == WM_NCCALCSIZE && (g_dock_l || g_dock_t) && !IsIconic(h)) {
+                r = CallWindowProcA(old, h, m, wp, lp);
+                dock_nccalc((RECT *)lp);               /* both forms begin with the rectangle */
+                return r;
+            }
+            if (m == WM_NCPAINT || m == WM_NCACTIVATE) { r = CallWindowProcA(old, h, m, wp, lp); dock_ncpaint(h); return r; }
+        }
+        /* the game holds its map windows at 1204 wide here; docked, their place is ours */
+        if (m == WM_WINDOWPOSCHANGING && g_dock_t && h && (h == G_WND(0) || h == G_WND(1))) return 0;
+        if ((h == main && m == WM_COMMAND && LOWORD(wp) == CMD_TOOLBOX) || (h == g_tb_wnd && h && m == WM_CLOSE)) {
+            r = CallWindowProcA(old, h, m, wp, lp);
+            dock_user();
+            return r;
+        }
+    }
     if (h == g_tb_wnd && tb_mapping(h)) {      /* the imperial Toolbox: the pointer on the game's own buttons */
         if (m == WM_MOUSELEAVE) tb_leave();
         else if (is_mouse_client(m) && tb_mouse(h, m, &lp)) return 0;
     }
     if (g_nconv >= 32) return CallWindowProcA(old, h, m, wp, lp);
     c = &g_conv[g_nconv];
-    if (!conv_in(c, h, m, &lp)) return CallWindowProcA(old, h, m, wp, lp);
+    if (!conv_in(c, h, m, &lp)) {
+        r = CallWindowProcA(old, h, m, wp, lp);
+        if (m == WM_WINDOWPOSCHANGED && g_dock_t && h == *(HWND *)G_MAIN_WND) dock_place();
+        return r;
+    }
     g_nconv++;
     r = CallWindowProcA(old, h, m, wp, lp);
     g_nconv--;
     conv_out(c, lp);
+    if (m == WM_WINDOWPOSCHANGED && g_dock_t && h == *(HWND *)G_MAIN_WND) dock_place();
     return r;
 }
 
@@ -2112,7 +2222,7 @@ static void subclass_game_window(HWND h)
 
 static LRESULT CALLBACK cbt_hook(int code, WPARAM wp, LPARAM lp)
 {
-    if (code == HCBT_CREATEWND && g_s != 1.0) {
+    if (code == HCBT_CREATEWND && (g_s != 1.0 || g_dock)) {
         HWND h = (HWND)wp;
         if ((HMODULE)GetClassLongPtrA(h, GCLP_HMODULE) == g_game) subclass_game_window(h);
     }
@@ -2139,6 +2249,7 @@ static BOOL WINAPI hook_PeekMessageA(LPMSG msg, HWND h, UINT a, UINT b, UINT rm)
     if (r && msg && msg->hwnd && is_mouse_client(msg->message)) {
         msg->pt.x = (short)LOWORD(msg->lParam); msg->pt.y = (short)HIWORD(msg->lParam);
         ClientToScreen(msg->hwnd, &msg->pt);
+        g_test_pt = msg->pt; g_test_pt_on = 1;
     }
 #endif
     if (r && msg && g_s != 1.0) msg->pt = screen_to_log(msg->pt);
@@ -2148,6 +2259,23 @@ static BOOL WINAPI hook_PeekMessageA(LPMSG msg, HWND h, UINT a, UINT b, UINT rm)
         is_mouse_client(msg->message) && tb_mapping(msg->hwnd)) {
         LPARAM lp = msg->lParam;
         if (tb_mouse(msg->hwnd, msg->message, &lp)) msg->message = WM_NULL;   /* the seal: handled here */
+    }
+    /* the wheel where there is no smooth zoom (the province, or HD pictures off): the game's own steps */
+    if (r && msg && (rm & PM_REMOVE) && msg->message == WM_MOUSEWHEEL && g_tb_style && *(volatile BYTE *)G_MAP_MODE < 2 &&
+        (*(volatile BYTE *)G_MAP_MODE == 1 || !zm_on())) {
+        static int left;
+        HWND map = G_MAPWND(*(volatile BYTE *)G_MAP_MODE), main = *(HWND *)0x51B9B4, at;
+        POINT p;
+        p.x = (short)LOWORD(msg->lParam); p.y = (short)HIWORD(msg->lParam);
+        at = WindowFromPoint(p);
+#ifdef C2HD_TEST
+        at = map;
+#endif
+        if (map && main && at == map && IsWindowEnabled(main)) {
+            left += (short)HIWORD(msg->wParam);
+            if (left >= WHEEL_DELTA || left <= -WHEEL_DELTA) { PostMessageA(main, WM_COMMAND, left > 0 ? 1013 : 1017, 0); left = 0; }
+            msg->message = WM_NULL;
+        }
     }
     /* the wheel over the city: smooth zoom */
     if (r && msg && (rm & PM_REMOVE) && msg->message == WM_MOUSEWHEEL && zm_on()) {
@@ -2175,6 +2303,12 @@ static BOOL WINAPI hook_PeekMessageA(LPMSG msg, HWND h, UINT a, UINT b, UINT rm)
         }
         msg->message = WM_NULL;
     }
+    /* the docked Toolbox: hide / show */
+    if (r && msg && (rm & PM_REMOVE) && g_dock_t && g_dock_key && msg->message == WM_KEYDOWN && (int)msg->wParam == g_dock_key &&
+        GetKeyState(VK_CONTROL) >= 0 && GetKeyState(VK_MENU) >= 0 && msg->hwnd != g_info_wnd) {
+        if (!(msg->lParam & (1 << 30))) dock_toggle();
+        msg->message = WM_NULL;
+    }
     /* the coverage overlay key */
     if (r && msg && (rm & PM_REMOVE) && g_cover_key && msg->message == WM_KEYDOWN &&
         (int)msg->wParam == g_cover_key && *(volatile BYTE *)G_MAP_MODE == 0 &&
@@ -2196,6 +2330,7 @@ static BOOL WINAPI hook_PeekMessageA(LPMSG msg, HWND h, UINT a, UINT b, UINT rm)
         msg->message = WM_NULL;
         if (!busy) { busy = 1; ((void (__cdecl *)(const char *))0x47C7E8)("promote.smk"); busy = 0; }
     }
+    if (r && msg && (rm & PM_REMOVE) && msg->message == WM_APP + 0x52) { g_dump = (int)msg->wParam; msg->message = WM_NULL; }
     /* WM_APP + 0x51: choose a Toolbox item by calling the game's own act_* (clear .. circus maximus), the circus swap, or rotate clockwise */
     if (r && msg && (rm & PM_REMOVE) && msg->message == WM_APP + 0x51) {
         if (((msg->wParam >= 0x443E17 && msg->wParam <= 0x4446F9) || msg->wParam == 0x495FBA || msg->wParam == 0x445469) && *(const BYTE *)msg->wParam == 0x55) {
@@ -2222,7 +2357,10 @@ static BOOL WINAPI hook_PeekMessageA(LPMSG msg, HWND h, UINT a, UINT b, UINT rm)
     }
 #endif
     tb_tick();
+    if (rm & PM_REMOVE) dock_tick();
     if (rm & PM_REMOVE) zm_tick();
+    /* the moving water of the HD pictures */
+    if ((rm & PM_REMOVE) && *(volatile BYTE *)G_MAP_MODE == 0 && hds_water_due()) water_redraw();
     /* keep the tint current where the game copies nothing new (paused, a quiet corner) */
     {   /* the building under the pointer moved or changed: shade its reach anew */
         static DWORD last;
@@ -2405,9 +2543,6 @@ static void maybe_scale_dialog(HWND h)
  * treasury only at the year's end, so a month is credited with 1/12 of the year's tax bill as it
  * stands (the game's own running totals).  The record is kept beside each save as <name>.trend and
  * drawn under the Treasurer's accounts. */
-#define G_DENARII     0x55B348
-#define G_MONTH       0x5510E4
-#define G_YEAR        0x5510F8
 #define G_POP_RT      0x550FE4   /* population tax: running total and passes this year */
 #define G_POP_CNT     0x54F434
 #define G_IND_RT      0x52C240   /* industry tax */
@@ -2428,22 +2563,46 @@ static void maybe_scale_dialog(HWND h)
 
 typedef ImpMonth TrendMonth;   /* key = year * 12 + month */
 static TrendMonth g_mon[MAXMON];
+#define MAXTRIB       60
+static ImpTribute g_trib[MAXTRIB];     /* what the Emperor took, oldest first */
+static int g_ntrib;
 static int g_nmon, g_cum_ok, g_cum_key, g_cum_spend;   /* spending so far this year at month g_cum_key's start */
 static int g_trend = 1, g_trend_hover = -1, g_in_tick;
 static char g_trend_defer[MAX_PATH];   /* lastyear.sav is written inside the tick, before the month is recorded */
 static HWND g_trend_wnd;
 
-#define GI(a) (*(volatile int *)(a))
 static int key_year(int k) { return k >= 0 ? k / 12 : -((-k + 11) / 12); }
 static int key_month(int k) { return k - key_year(k) * 12; }
 static int spend_ytd(void) { return GI(G_COST_BUILD) + GI(G_COST_RUN) + GI(G_STOLEN); }
+
+static int trend_net(int key, int *net)
+{
+    if (!g_nmon || !g_mon[g_nmon - 1].known || g_mon[g_nmon - 1].key != key) return 0;
+    *net = g_mon[g_nmon - 1].income - g_mon[g_nmon - 1].spend;
+    return 1;
+}
+
+static void trib_add(int year, int amount)
+{
+    while (g_ntrib && g_trib[g_ntrib - 1].year >= year) g_ntrib--;
+    if (g_ntrib == MAXTRIB) { memmove(g_trib, g_trib + 1, sizeof g_trib[0] * (MAXTRIB - 1)); g_ntrib--; }
+    g_trib[g_ntrib].year = year; g_trib[g_ntrib++].amount = amount < 0 ? -amount : amount;
+}
+
+/* last year's accounts name its tribute: a save made before the record was kept has at least that year */
+static void trib_last_year(void)
+{
+    int y = GI(G_YEAR) - 1;
+    if (g_ntrib && g_trib[g_ntrib - 1].year >= y) return;
+    if (GI(G_ACC_TAX_A) || GI(G_ACC_TAX_B) || GI(G_ACC_BUILD) || GI(G_ACC_RUN) || GI(G_ACC_TRIBUTE)) trib_add(y, GI(G_ACC_TRIBUTE));
+}
 
 static void trend_month(int e)   /* month e (year * 12 + month) has just ended */
 {
     TrendMonth *t;
     int rolled = GI(G_MONTH) == 0, s;
     while (g_nmon && g_mon[g_nmon - 1].key >= e) g_nmon--;            /* an earlier save was loaded */
-    if (g_nmon && g_mon[g_nmon - 1].key != e - 1) g_nmon = 0;           /* another city */
+    if (g_nmon && g_mon[g_nmon - 1].key != e - 1) g_nmon = g_ntrib = 0; /* another city */
     if (g_nmon == MAXMON) { memmove(g_mon, g_mon + 1, sizeof g_mon[0] * (MAXMON - 1)); g_nmon--; }
     t = &g_mon[g_nmon++];
     t->key = e;
@@ -2451,6 +2610,7 @@ static void trend_month(int e)   /* month e (year * 12 + month) has just ended *
     if (rolled) {
         t->income = (GI(G_ACC_TAX_A) + GI(G_ACC_TAX_B)) / 12;
         s = GI(G_ACC_BUILD) + GI(G_ACC_RUN) + GI(G_ACC_TRIBUTE);
+        trib_add(key_year(e), GI(G_ACC_TRIBUTE));
     } else {
         t->income = (GI(G_POP_CNT) > 0 ? GI(G_POP_RT) / GI(G_POP_CNT) : 0) +
                     (GI(G_IND_CNT) > 0 ? GI(G_IND_RT) / GI(G_IND_CNT) : 0);
@@ -2460,6 +2620,7 @@ static void trend_month(int e)   /* month e (year * 12 + month) has just ended *
     t->known = g_cum_ok && g_cum_key == e;
     t->spend = t->known ? s - g_cum_spend : 0;
     g_cum_ok = 1; g_cum_key = e + 1; g_cum_spend = spend_ytd();
+    g_hud_pop0 = GI(G_POPULATION);
     if (g_trend_wnd) real_InvalidateRect(g_trend_wnd, NULL, FALSE);
 }
 
@@ -2496,7 +2657,10 @@ static void trend_write(const char *sav)
     int i;
     trend_path(sav, p, sizeof p);
     if (!p[0] || !(f = fopen(p, "w"))) return;
+    trib_last_year();
     fprintf(f, "c2trend 1\ncum %d %d %d\n", g_cum_ok, g_cum_key, g_cum_spend);
+    if (g_hud_pop0 >= 0) fprintf(f, "pop %d\n", g_hud_pop0);
+    for (i = 0; i < g_ntrib; i++) fprintf(f, "trib %d %d\n", g_trib[i].year, g_trib[i].amount);
     for (i = 0; i < g_nmon; i++)
         fprintf(f, "m %d %d %d %d %d\n", g_mon[i].key, g_mon[i].treasury, g_mon[i].income, g_mon[i].spend, g_mon[i].known);
     fclose(f);
@@ -2508,17 +2672,20 @@ static void trend_read(const char *sav)
     char p[MAX_PATH + 8], line[128];
     FILE *f;
     TrendMonth t;
-    g_nmon = 0; g_cum_ok = 0;
+    int ty, ta;
+    g_nmon = 0; g_cum_ok = 0; g_ntrib = 0; g_hud_pop0 = -1;
     trend_path(sav, p, sizeof p);
     if (!p[0] || !(f = fopen(p, "r"))) { log_line("trend: no %s", p); return; }
     while (fgets(line, sizeof line, f)) {
         if (sscanf(line, "cum %d %d %d", &g_cum_ok, &g_cum_key, &g_cum_spend) == 3) continue;
+        if (sscanf(line, "pop %d", &g_hud_pop0) == 1) continue;
+        if (sscanf(line, "trib %d %d", &ty, &ta) == 2) { trib_add(ty, ta); continue; }
         if (g_nmon < MAXMON && sscanf(line, "m %d %d %d %d %d", &t.key, &t.treasury, &t.income, &t.spend, &t.known) == 5 &&
             (!g_nmon || t.key == g_mon[g_nmon - 1].key + 1))
             g_mon[g_nmon++] = t;
     }
     fclose(f);
-    log_line("trend: %d months <- %s", g_nmon, p);
+    log_line("trend: %d months, %d years of tribute <- %s", g_nmon, g_ntrib, p);
 }
 
 static void trend_file(const char *n, DWORD access, HANDLE r)
@@ -2768,7 +2935,6 @@ static BOOL CALLBACK find_exit(HWND c, LPARAM lp)
  * The dialog loses its Windows frame and grows to a 16:9 panel; its controls stay alive but hidden
  * (the game keeps writing into them); a drawn view reads them and the game's variables, and sends the
  * tax changes to the game's own spin controls (position 2 = up, 0 = down, as its WM_VSCROLL expects). */
-#define G_POPULATION  0x558358
 #define G_POP_RATE    0x52C0D0
 #define G_IND_RATE    0x52C28C
 #define G_ACC_TOTAL   0x551048
@@ -2829,7 +2995,9 @@ static void imp_gather(HWND dlg, ImpTreasury *d)
         d->est_amt[i] = ctl_num(dlg, est[i]);
         ctl_text(dlg, lab[i], d->row_label[i], 40);
     }
+    trib_last_year();
     d->mon = g_mon; d->nmon = g_nmon;
+    d->trib = g_trib; d->ntrib = g_ntrib;
 }
 
 static void imp_step(HWND dlg, int ind, int up)
@@ -4888,6 +5056,15 @@ static void setup(void)
             g_skin_pct = GetPrivateProfileIntA("Style", "DialogScale", 150, g_ini);
             GetPrivateProfileStringA("Style", "Toolbox", "imperial", sty, sizeof sty, g_ini);
             g_tb_style = _stricmp(sty, "classic") != 0;
+            GetPrivateProfileStringA("Style", "Layout", "docked", sty, sizeof sty, g_ini);
+            g_dock = g_tb_style && _stricmp(sty, "classic") != 0;
+            {   /* the standard CAESAR2.EXE draws maps of 640 x 480 at most: too small to fill the screen */
+                char exe[MAX_PATH];
+                GetModuleFileNameA(NULL, exe, sizeof exe);
+                if (!strstr(_strupr(exe), "WIDE")) g_dock = 0;
+            }
+            GetPrivateProfileStringA("Style", "ToolboxKey", "Tab", sty, sizeof sty, g_ini);
+            g_dock_key = !_stricmp(sty, "Tab") ? VK_TAB : sty[0] && !sty[1] && isalnum((unsigned char)sty[0]) ? toupper((unsigned char)sty[0]) : 0;
             if (g_skin_pct < 100) g_skin_pct = 100;
             if (g_skin_pct > 300) g_skin_pct = 300;
         }
@@ -4915,6 +5092,7 @@ static void setup(void)
     HOOK(IAT_GetWindowRect, GetWindowRect);
     HOOK(IAT_SetWindowPos, SetWindowPos);
     HOOK(IAT_GetCursorPos, GetCursorPos);
+    HOOK(IAT_SetScrollRange, SetScrollRange);
     HOOK(IAT_SetCursorPos, SetCursorPos);
     HOOK(IAT_TrackPopupMenu, TrackPopupMenu);
     HOOK(IAT_InvalidateRect, InvalidateRect);

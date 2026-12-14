@@ -245,6 +245,11 @@ out), 1020 (toggle) and 1021 (all the way in) glide around the centre.  Outside 
 
 **Grey view.**  Behind messages the game swaps every index for a grey one; `regrey` recognises that and
 keeps the art and the zoom, in grey.
+A frame we ask for while the view is grey (`zm_tick`: the recorded frame no longer covers the window, or was
+lost) is greyed with the game's own table (`hds_grey_table`, `hds_grey_apply`).  It must be drawn in the buffer
+of the frame on show (`hds_frame_bits`): with a message up the window is not painted from `G_INTERNAL`
+(**0x523CA0**).  Drawn there, the window kept the old frame, unfiltered and too small.
+`regrey` takes up to 2 % of coloured pixels: indices the first grey frame did not hold have no entry in the table.
 
 **Tested** (scratch copy, posted messages, Scale 2, 1621 x 1025 view): the whole range by wheel,
 scrolling at seven sizes, the commands, tile outline at four sizes, placing a house at the closest
@@ -275,10 +280,33 @@ are recorded as ops in our list, never blitted into the game's frame.  The file 
   last house they turn round.  2 ticks a step, as the game's walkers on a road.
 * Pictures: LTLMEN1B 137-160 (a set the game never shows), 54-77 and 27-50, picked by hand (`WALK`) so a
   man keeps his clothes from step to step and every frame has an HD picture.
+  (2026-12-13) `WALK` is now 137, 54, 27: whole sets, since the walker pictures were made again.  Picture =
+  set + 3 x heading + step; headings on the screen 0 right-up, 1 right, 2 right-down, 3 down, 4 left-down,
+  5 left, 6 left-up, 7 up; 6, 7 and 0 show the back.  All sheets: `AssetExport\animations`.
 * Paused or slow game: no tick, no step.  Another city opened: whoever is not on a road is gone, and the
   streets are filled at once.
 * Proof of "no effect": the test build sums all writable memory of the game before and after each crowd
   tick and counts the changes (F6, "game memory changed").
+
+## 4d. Moving water (2026-12-13)
+
+`tools\hd\water.c` (the pattern) and `hdsprites.c` (`split_water`, `build_water`, `wat_px`), `[Style] WaterAnim=1`.
+The game turns the palette entries 0x40-0x47 every 300 ms (its loop at 0x460C50) unless it is paused
+(byte **0x4E1918**), scrolling, or not the active program (int **0x51BE70** != 1).  We read the first and last.
+
+* **Masks.**  `hd\<SHEET>\NNN_w.png`, grey, same size as the picture, white = water; made from the picture's
+  blue by `AssetExport\hd\gen\water\make_masks.py`.  No mask, or another size: the picture stays still.
+* **At load** (`split_water`) the painted ripples are taken out of the water and kept apart as steps between
+  the water's own dark and light colour.  2 px along a bank stay as painted, or its stones would sway in;
+  towards the picture's border the ripples fade, because the next tile's are not known.
+* **The pattern** is a loop of 64 pictures of 256 x 256 (4 s, blended from one to the next), with 5 sizes:
+  ripple lines between wandering points, and two swells that move the painted ripples by up to 3.4 % of a
+  tile.  It repeats every 2.7 tiles and drifts slowly.  Made at start-up in about 0.1 s.
+* It is laid on the map (`g_fpx + (X - Sx) / P`), so it crosses tile joins and stays put while scrolling.
+* The game redraws the city all the time while it runs; where it does not, `hds_water_due` asks for a
+  redraw 30 times a second, only when the last picture held water.
+* Tests: `C2HD_TEST` builds write the next n pictures to `dump\` on WM_APP + 0x52, and take the pointer from
+  posted mouse messages, so the game can be driven on a desktop nobody sees (CreateDesktop).
 
 ## 5. Limits and next steps
 

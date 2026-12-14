@@ -18,7 +18,7 @@ with new HD art.
 
 It is made in my spare time, for the love of the game.
 
-![The city in HD, with the new Construction panel](docs/images/city.jpg)
+![The city in HD, with the docked Construction panel and the top bar](docs/images/city.jpg)
 
 ## What it does
 
@@ -30,8 +30,12 @@ It is made in my spare time, for the love of the game.
   the way the game plays does not change. You can choose one to five times as many.
 * **Your full resolution.** The city view is larger, everything scales to your desktop, and menus and
   text stay sharp.
-* **A new Roman interface.** The Construction panel, the Imperial Treasurer, the Merchant and the
-  game's dialogs get marble, parchment and gold.
+* **New people.** Business people, traders, tax collectors, watchmen and citizens are newly drawn, each
+  in their own colours, and they face the way they walk.
+* **Moving water.** Rivers, aqueducts, fountains and baths ripple gently.
+* **A new Roman interface.** The Construction panel is part of the screen, and you can hide it. A bar at
+  the top shows population, treasury, month and year. The Imperial Treasurer, now with a tribute chart,
+  the Merchant and the game's dialogs get marble, parchment and gold.
 * **Helpful overlays.** See how far a building reaches before you place it, and where the water goes.
 * **Runs on modern Windows.** No CD in the drive, no compatibility tricks, and a game speed that suits
   today's computers.
@@ -97,9 +101,10 @@ This needs [Python 3](https://www.python.org/downloads/) on your PATH.
 | W A S D or arrow keys | Scroll the city |
 | V | Show or hide a building's reach while placing it |
 | O | Show or hide the water overlay |
+| Tab | Show or hide the Construction panel |
 
 The settings are in `c2hd.ini` in the game folder, with a comment for each one. You can turn the HD art, the smooth
-zoom and the new panels on or off one by one.
+zoom and the new panels on or off one by one. `Layout=classic` brings the floating windows back.
 
 ## Not finished yet
 

@@ -749,7 +749,7 @@ static void build_shell(int w, int h)
 
 /* ---- the Treasurer ------------------------------------------------------------------------- */
 struct TrLayout {
-    RectF treas, pop, tax, acc, est, chart, exit;
+    RectF treas, pop, tax, acc, est, chart, trib, exit;
     RectF minus[2], plus[2], field[2], track[2];
     float label_y[2];
     float close_x, close_y, close_r;
@@ -763,7 +763,8 @@ static void tr_layout(TrLayout &L)
     L.tax = RectF(1275, 285, 510, 205);
     L.acc = RectF(218, 508, 772, 230);
     L.est = RectF(1010, 508, 775, 230);
-    L.chart = RectF(218, 757, 1567, 274);
+    L.chart = RectF(218, 757, 1120, 274);
+    L.trib = RectF(1358, 757, 427, 274);
     L.exit = RectF(870, 1039, 260, 66);
     for (int i = 0; i < 2; i++) {
         float y = L.tax.Y + (i ? 170 : 98);
@@ -812,23 +813,6 @@ static void chart(Graphics &g, const TrLayout &L, const ImpTreasury *d)
     WCHAR b[200], n1[32], n2[32];
     int first = d->nmon > SHOWN ? d->nmon - SHOWN : 0, n = d->nmon - first, i, sel;
     float head_end = imp_card(g, r, L"PROFIT AND LOSS BY MONTH");
-    {   /* legend */
-        float x = r.GetRight() - 26, y = r.Y + 30;
-        const WCHAR *lab[3] = { L"Treasury", L"Loss", L"Profit" };
-        Color col[3] = { c_blue, c_loss, c_gain };
-        for (i = 0; i < 3; i++) {
-            float w = txtw(g, lab[i], f_body, 19, FontStyleRegular);
-            x -= w; txt(g, lab[i], f_body, 19, FontStyleRegular, c_ink, x, y, AL);
-            x -= 26;
-            if (i == 0) {
-                Pen lp(c_blue, 4.0f); lp.SetStartCap(LineCapRound); lp.SetEndCap(LineCapRound);
-                g.DrawLine(&lp, x, y, x + 18, y);
-            } else {
-                SolidBrush sb(col[i]); g.FillRectangle(&sb, RectF(x + 2, y - 8, 15, 15));
-            }
-            x -= 22;
-        }
-    }
     if (!n) {
         txt(g, L"Nothing recorded yet. Each month is added here as it ends, and kept with your saved game.", f_body, 21,
             FontStyleRegular, c_ink2, r.X + r.Width / 2, r.Y + 140, AC);
@@ -846,19 +830,21 @@ static void chart(Graphics &g, const TrLayout &L, const ImpTreasury *d)
         if (m->known) {
             int v = m->income - m->spend;
             fmt_num(n1, 32, v, 1);
-            _snwprintf(b, 200, L"%s %s Dn (taxes earned %d Dn, spent %d Dn)  \x2022  Treasury: %s Dn",
+            _snwprintf(b, 200, L"%s %s Dn (taxes earned %d, spent %d)  \x2022  Treasury %s Dn",
                        v >= 0 ? L"Profit" : L"Loss", n1, m->income, m->spend, n2);
         } else {
             _snwprintf(b, 200, L"Treasury: %s Dn  \x2022  the first month recorded has no profit figure", n2);
         }
         b[199] = 0;
-        float lw = txtw(g, lead, f_bodyb, 19, FontStyleRegular), bw = txtw(g, b, f_body, 19, FontStyleRegular);
-        float pw = lw + bw + 30, px = head_end + 28, py = r.Y + 12;
+        float fs = 19, lw = txtw(g, lead, f_bodyb, fs, FontStyleRegular), bw = txtw(g, b, f_body, fs, FontStyleRegular);
+        float px = head_end + 28, py = r.Y + 12, room = r.GetRight() - 20 - px - 30;
+        if (lw + bw > room) { float k = room / (lw + bw); fs *= k; lw *= k; bw *= k; }
+        float pw = lw + bw + 30;
         GraphicsPath pp; rr_path(pp, RectF(px, py, pw, 38), 5);
         SolidBrush wb(Color(255, 0xFF, 0xFE, 0xFA)); g.FillPath(&wb, &pp);
         Pen po(Color(255, 0xC8, 0xB8, 0x94), 1.2f); g.DrawPath(&po, &pp);
-        txt(g, lead, f_bodyb, 19, FontStyleRegular, c_ink, px + 15, py + 19, AL);
-        txt(g, b, f_body, 19, FontStyleRegular, c_ink, px + 15 + lw, py + 19, AL);
+        txt(g, lead, f_bodyb, fs, FontStyleRegular, c_ink, px + 15, py + 19, AL);
+        txt(g, b, f_body, fs, FontStyleRegular, c_ink, px + 15 + lw, py + 19, AL);
     }
     int lo = d->mon[first].treasury, hi = lo, nlo = 0, nhi = 0, any = 0;
     for (i = first; i < d->nmon; i++) {
@@ -895,6 +881,18 @@ static void chart(Graphics &g, const TrLayout &L, const ImpTreasury *d)
         txt(g, L"0", f_body, 17, FontStyleRegular, c_ink2, L.px0 - 10, zy, AR);
         if (any && nhi > 0 && zy - by0 >= 20) { fmt_num(n1, 32, nhi, 1); _snwprintf(b, 64, L"%s Dn", n1); txt(g, b, f_body, 17, FontStyleRegular, c_ink2, L.px0 - 10, by0, AR); }
         if (any && nlo < 0 && by1 - zy >= 20) { fmt_num(n1, 32, nlo, 1); _snwprintf(b, 64, L"%s Dn", n1); txt(g, b, f_body, 17, FontStyleRegular, c_ink2, L.px0 - 10, by1, AR); }
+    }
+    {   /* the legend, between the treasury line and the bars */
+        float x = L.px1, y = (ty1 + by0) / 2 + 1;
+        const WCHAR *lab[3] = { L"Treasury", L"Loss", L"Profit" };
+        Color col[3] = { c_blue, c_loss, c_gain };
+        for (i = 0; i < 3; i++) {
+            float w = txtw(g, lab[i], f_body, 15, FontStyleRegular);
+            x -= w; txt(g, lab[i], f_body, 15, FontStyleRegular, c_ink2, x, y, AL);
+            x -= 18;
+            SolidBrush sb(col[i]); g.FillRectangle(&sb, i ? RectF(x, y - 6, 12, 12) : RectF(x - 2, y - 2, 15, 3.5f));
+            x -= 16;
+        }
     }
     /* bars */
     for (i = first; i < d->nmon; i++) {
@@ -954,6 +952,56 @@ static void chart(Graphics &g, const TrLayout &L, const ImpTreasury *d)
             i = j + 1;
         }
     }
+}
+
+/* what the Emperor took, year by year, and this year's estimate */
+#define TRIB_SHOWN 7
+static void tribute(Graphics &g, const TrLayout &L, const ImpTreasury *d)
+{
+    RectF r = L.trib;
+    WCHAR b[64], n1[32];
+    int n = d->ntrib > TRIB_SHOWN ? TRIB_SHOWN : d->ntrib, first = d->ntrib - n, i, hi = 0, sum = 0;
+    int est = d->est_amt[4] < 0 ? -d->est_amt[4] : d->est_amt[4];
+    imp_card(g, r, L"TRIBUTE BY YEAR");
+    if (!ui_draw(g, "ledger_wreath", RectF(r.GetRight() - 62, r.Y + 12, 38, 36), 0, 0)) imp_icon(g, IC_WREATH, r.GetRight() - 42, r.Y + 30, 30);
+    for (i = first; i < d->ntrib; i++) { if (d->trib[i].amount > hi) hi = d->trib[i].amount; sum += d->trib[i].amount; }
+    if (est > hi) hi = est;
+    if (hi < 1) hi = 1;
+    float x0 = r.X + 26, x1 = r.GetRight() - 22, y0 = r.Y + 88, y1 = r.Y + 204;
+    int slots = n + 1 < 4 ? 4 : n + 1;                       /* a young city: the bars keep a sensible width */
+    float slot = (x1 - x0) / slots;
+    {
+        Pen gp(Color(255, 0xE6, 0xDC, 0xC8), 1.0f), zp(Color(255, 0xA8, 0x9A, 0x80), 1.3f);
+        for (i = 0; i < 3; i++) g.DrawLine(&gp, x0, y0 + (y1 - y0) * i / 3, x1, y0 + (y1 - y0) * i / 3);
+        g.DrawLine(&zp, x0, y1, x1, y1);
+    }
+    for (i = 0; i <= n; i++) {
+        int now = i == n, v = now ? est : d->trib[first + i].amount, y = now ? d->year : d->trib[first + i].year;
+        float bw = slot * 0.6f, x = x0 + i * slot + (slot - bw) / 2, h = (y1 - y0) * v / (float)hi, px = 17;
+        if (h < 2) h = 2;
+        RectF br(x, y1 - h, bw, h);
+        if (now) {                                            /* not paid yet */
+            HatchBrush hb(HatchStyleWideUpwardDiagonal, c_est, Color(255, 0xF6, 0xE2, 0xCC)); g.FillRectangle(&hb, br);
+            Pen o(c_est, 1.6f); g.DrawRectangle(&o, br);
+        } else {
+            LinearGradientBrush lb(PointF(x, 0), PointF(x + bw, 0), Color(255, 0xD9, 0xB2, 0x5C), Color(255, 0x9A, 0x70, 0x28));
+            g.FillRectangle(&lb, br);
+            Pen o(c_goldlo, 1.2f); g.DrawRectangle(&o, br);
+        }
+        fmt_num(n1, 32, v, 0);
+        float tw = txtw(g, n1, f_bodyb, px, FontStyleRegular);
+        if (tw > slot - 4) px *= (slot - 4) / tw;
+        txt(g, n1, f_bodyb, px, FontStyleRegular, now ? c_est : c_ink, x + bw / 2, y1 - h - 12, AC);
+        year_str(b, 64, y);
+        px = 16; tw = txtw(g, b, f_body, px, FontStyleRegular);
+        if (tw > slot - 4) px *= (slot - 4) / tw;
+        txt(g, b, f_body, px, FontStyleRegular, c_ink, x + bw / 2, y1 + 15, AC);
+        if (now) txt(g, L"estimate", f_body, 14, FontStyleRegular, c_est, x + bw / 2, y1 + 31, AC);
+    }
+    if (n) { fmt_num(n1, 32, sum, 0); _snwprintf(b, 64, n > 1 ? L"%s Dn paid in %d years" : L"%s Dn paid last year", n1, n); }
+    else wcscpy(b, L"Each year is added as it ends");
+    b[63] = 0;
+    txt(g, b, f_body, 16, FontStyleRegular, c_ink2, x0, r.GetBottom() - 22, AL);
 }
 
 static void sparkline(Graphics &g, const ImpTreasury *d, float x, float y, float w, float h)
@@ -1062,6 +1110,7 @@ extern "C" void imp_tr_paint(HDC dc, int w, int h, const ImpTreasury *d)
     ledger(g, L.est, b, d->est_total, 1, d->est_amt, d);
 
     chart(g, L, d);
+    tribute(g, L, d);
     imp_button(g, L.exit, L"EXIT", d->hot == IMP_EXIT, d->pressed == IMP_EXIT);
 
     Graphics screen(dc);
@@ -1486,6 +1535,30 @@ static Bitmap *load_own(const WCHAR *rel)
     return c;
 }
 
+static int tb_docked;                  /* at the window's left edge, under the top bar */
+static int tb_prov;                    /* the province's panel */
+/* The province has seven of the buttons; three stand on tiles whose city meaning it does not know:
+ * the Trading Post on Forums, the Port on Water, Order Cohort on Sanitation. */
+#define TBE_TRADE  (TBE_ICON + 4)
+#define TBE_PORT   (TBE_ICON + 6)
+#define TBE_COHORT (TBE_ICON + 9)
+static int tb_gone(int i)
+{
+    if (i == TBE_ICON || i == TBE_ICON + 5) return 1;                      /* zoom in, zoom out: the mouse wheel does that */
+    return tb_prov && (i == TBE_ICON + 2 || i > TBE_ICON + 10);
+}
+
+
+static const WCHAR *tb_word(int i)
+{
+    if (tb_prov && i == TBE_TRADE) return L"TRADING POST";
+    if (tb_prov && i == TBE_PORT) return L"PORT";
+    if (tb_prov && i == TBE_COHORT) return L"ORDER COHORT";
+    return tb_caption[i];
+}
+
+static Bitmap *tb_ppic[3];             /* the province's own three */
+
 static void tb_load(void)
 {
     if (tb_tried) return;
@@ -1517,6 +1590,17 @@ static void tb_load(void)
         tb_pic[i] = own_copy(c);
         delete c;
         tb_hd[i] = kind;
+    }
+    for (int i = 0; i < 3; i++) {
+        static const WCHAR *const f[3] = { L"art\\ui\\camel.png", L"art\\ui\\ship.png", L"art\\ui\\eagle_spqr.png" };
+        Bitmap *b = load_art(f[i]);
+        if (!b) continue;
+        Bitmap *c = new Bitmap((INT)b->GetWidth(), (INT)b->GetHeight(), PixelFormat32bppARGB);
+        { Graphics g(c); g.DrawImage(b, 0, 0, (INT)b->GetWidth(), (INT)b->GetHeight()); }
+        delete b;
+        key_white(c);
+        tb_ppic[i] = own_copy(c);
+        delete c;
     }
     tb_relief_art = tb_pic[TB_ART_N - 1];
     h_ped = load_own(L"art\\ui\\hdr_pediment.png");
@@ -1630,17 +1714,25 @@ static void tb_geo(int W, int H, TbGeo *G)
     if (h_ban) band = iw * aspect(h_ban);
     else if (h_mid) band = u * 50;
     float picH = tw3 / 2 + u * 14, ban = u * 27, foot = u * 22, gh = u * 58;
-    float fixed = ped + band + gap + gap + t6 + gap + picH + gap + ban + gap + 5 * gh + 4 * g + gap + foot + u * 4;
+    float qh = u * 36;                     /* Query: a bar across the panel */
+    float fixed = ped + band + gap + gap + t6 + gap + picH + gap + ban + gap + qh + g + 4 * gh + 3 * g + gap + foot + u * 4;
+    int rows = tb_prov ? 2 : 4;            /* of tiles under the bar; the province has a second bar below them */
+    if (tb_prov) fixed -= 2 * gh + g - qh;
     float A = H - fixed, msf = iw / 162.0f * 0.9f, ms = msf, rh = 0, y;   /* the map a little narrower than the panel */
     if (A < 186 * msf) {                     /* short window: a smaller map, then lower tiles */
         ms = A / 186.0f;
         if (ms < msf * 0.6f) {
-            float cut = (186 * msf * 0.6f - A) / 5;
+            float cut = (186 * msf * 0.6f - A) / rows;
             if (cut > u * 16) cut = u * 16;
-            gh -= cut; A += cut * 5; ms = A / 186.0f;
+            gh -= cut; A += cut * rows; ms = A / 186.0f;
             if (ms < msf * 0.4f) ms = msf * 0.4f;
         }
-    } else if (A - 186 * msf >= u * 48 + gap) rh = A - 186 * msf - gap;
+    } else {                                  /* tall window: higher tiles first, then the relief */
+        float more = (A - 186 * msf) / rows;
+        if (more > u * 34) more = u * 34;
+        gh += more; A -= more * rows;
+        if (A - 186 * msf >= u * 48 + gap) rh = A - 186 * msf - gap;
+    }
     G->u = u; G->x0 = x0; G->iw = iw; G->ped = ped; G->band = band; G->foot = foot; G->ms = ms;
     y = ped + band + gap;
     {
@@ -1656,8 +1748,14 @@ static void tb_geo(int W, int H, TbGeo *G)
     y += picH + gap;
     G->banner = RectF(x0, y, iw, ban);
     y += ban + gap;
-    for (int i = 0; i < 15; i++) G->el[TBE_ICON + i] = RectF(x0 + (i % 3) * (tw3 + g), y + (i / 3) * (gh + g), tw3, gh);
-    y += 5 * gh + 4 * g + gap;
+    for (int i = 0, k = 0; i < 15; i++) {
+        int e = TBE_ICON + i;
+        if (tb_gone(e)) G->el[e] = RectF(-100, -100, 0, 0);
+        else if (i == 10) G->el[e] = RectF(x0, y, iw, qh);
+        else if (tb_prov && e == TBE_COHORT) G->el[e] = RectF(x0, y + qh + g + rows * (gh + g), iw, qh);
+        else { G->el[e] = RectF(x0 + (k % 3) * (tw3 + g), y + qh + g + (k / 3) * (gh + g), tw3, gh); k++; }
+    }
+    y += qh + g + rows * (gh + g) - g + (tb_prov ? g + qh : 0) + gap;
     G->footer = RectF(x0, H - foot - u * 4, iw, foot);
     G->show_relief = rh > 0;
     if (rh > iw * 112 / 162) rh = iw * 112 / 162;
@@ -1671,6 +1769,16 @@ static void tb_geo(int W, int H, TbGeo *G)
         }
         G->el[TBE_SEAL] = RectF(cx - r, ped + band / 2 - r, 2 * r, 2 * r);
     }
+}
+
+extern "C" void imp_tb_view(int province)
+{
+    if (province != tb_prov) { tb_prov = province; delete tb_shell; tb_shell = NULL; }
+}
+
+extern "C" void imp_tb_dock(int docked)
+{
+    if (docked != tb_docked) { tb_docked = docked; delete tb_shell; tb_shell = NULL; }
 }
 
 extern "C" void imp_tb_layout(int W, int H, ImpTbLayout *L)
@@ -1689,6 +1797,7 @@ static RectF tb_icon_area(const TbGeo &G, int i)
     float u = G.u;
     if (i < TBE_PIC) r.Inflate(-u * 5, -u * 5);
     else if (i < TBE_ICON) { r = RectF(r.X + u * 3, r.Y + u * 3, r.Width - u * 6, r.Height - u * 17); }
+    else if (i == TBE_ICON + 10 || (tb_prov && i == TBE_COHORT)) r = RectF(r.X + r.Width * 0.30f, r.Y + u * 4, u * 40, r.Height - u * 8);
     else { r = RectF(r.X + u * 6, r.Y + u * 4, r.Width - u * 12, r.Height - u * 19); }
     return r;
 }
@@ -1790,23 +1899,29 @@ static void tb_build(int W, int H)
     /* the tiles */
     for (int i = 0; i < 24; i++) {
         RectF r = G.el[i];
+        if (tb_gone(i)) continue;
         tb_tile(g, r, u);
-        if (tb_caption[i]) {
+        const WCHAR *word = tb_word(i);
+        if (i == TBE_ICON + 10 || (tb_prov && i == TBE_COHORT)) caps(g, word, f_bodyb, u * 13, FontStyleRegular, c_ink, r.X + r.Width * 0.30f + u * 48, r.Y + r.Height / 2 + u * 0.5f, AL, 0.1f);
+        else if (word) {
             float px = u * 9.5f, cy = r.GetBottom() - u * 8.5f;
-            float tw = caps(g, tb_caption[i], f_bodyb, px, FontStyleRegular, Color(0, 0, 0, 0), -10000, -10000, AL, 0.06f);
+            float tw = caps(g, word, f_bodyb, px, FontStyleRegular, Color(0, 0, 0, 0), -10000, -10000, AL, 0.06f);
             if (tw > r.Width - u * 8 && tw > 0) px *= (r.Width - u * 8) / tw;
             Pen rule(Color(120, 0xA0, 0x80, 0x48), u * 0.6f);
             g.DrawLine(&rule, r.X + u * 8, r.GetBottom() - u * 16, r.GetRight() - u * 8, r.GetBottom() - u * 16);
-            caps(g, tb_caption[i], f_bodyb, px, FontStyleRegular, c_ink, r.X + r.Width / 2, cy, AC, 0.06f);
+            caps(g, word, f_bodyb, px, FontStyleRegular, c_ink, r.X + r.Width / 2, cy, AC, 0.06f);
         }
         /* the icon, scaled once to its place */
         Bitmap *src = tb_pic[i];
+        int own = tb_prov ? i == TBE_TRADE ? 0 : i == TBE_PORT ? 1 : i == TBE_COHORT ? 2 : -1 : -1;
+        if (own >= 0 && tb_ppic[own]) src = tb_ppic[own];
+        else own = -1;
         if (!src) continue;
         RectF a = tb_icon_area(G, i);
         float iw = (float)src->GetWidth(), ih = (float)src->GetHeight(), k = a.Width / iw < a.Height / ih ? a.Width / iw : a.Height / ih;
         int fill = i >= TBE_PIC && i < TBE_ICON && tb_hd[i] != 2;   /* the views' pictures fill their place; an icon fits */
         if (fill) k = a.Width / iw > a.Height / ih ? a.Width / iw : a.Height / ih;
-        else if (!tb_hd[i] && k > 2.6f * u / 4) k = 2.6f * u / 4;   /* game icons: at most 2.6 units per original pixel (4x art) */
+        else if (!tb_hd[i] && own < 0 && k > 2.6f * u / 4) k = 2.6f * u / 4;   /* game icons: at most 2.6 units per original pixel (4x art) */
         int dw = (int)(iw * k + 0.5f), dh = (int)(ih * k + 0.5f);
         if (fill) { dw = (int)a.Width; dh = (int)a.Height; }
         if (dw < 1 || dh < 1) continue;
@@ -1877,6 +1992,7 @@ extern "C" void imp_tb_paint(HDC dc, int W, int H, const ImpToolbox *t, int part
         g.DrawImage(tb_shell, 0, 0, W, H);
         for (int i = 0; i < 24; i++) {
             RectF r = G.el[i];
+            if (tb_gone(i)) continue;
             int sel = (t->sel >> i) & 1, hot = t->hot == i, down = t->pressed == i && hot;
             float off = (sel || down) ? u * 1.0f : 0;
             if (sel || down) {
@@ -1898,9 +2014,10 @@ extern "C" void imp_tb_paint(HDC dc, int W, int H, const ImpToolbox *t, int part
             WCHAR num[32], s[96];
             float cy = b.Y + b.Height / 2, room = b.Width - b.Height * 2.2f - u * 12, px = b.Height * 0.46f;
             fmt_num(num, 32, t->treasury, 0);
-            _snwprintf(s, 96, L"SELECT STRUCTURE \x00B7 TREASURY: %s DN", num); s[95] = 0;
+            if (tb_docked) wcscpy(s, L"BUILD & MANAGE");       /* the treasury is in the top bar */
+            else { _snwprintf(s, 96, L"SELECT STRUCTURE \x00B7 TREASURY: %s DN", num); s[95] = 0; }
             float tw = caps(g, s, f_disp, px, FontStyleBold, Color(0, 0, 0, 0), -10000, -10000, AL, 0.05f);
-            if (tw > room && px * room / tw < u * 12.5f) {
+            if (!tb_docked && tw > room && px * room / tw < u * 12.5f) {
                 _snwprintf(s, 96, L"TREASURY: %s DN", num); s[95] = 0;
                 tw = caps(g, s, f_disp, px, FontStyleBold, Color(0, 0, 0, 0), -10000, -10000, AL, 0.05f);
             }
@@ -1912,7 +2029,24 @@ extern "C" void imp_tb_paint(HDC dc, int W, int H, const ImpToolbox *t, int part
         {
             RectF s = G.el[TBE_SEAL];
             int hot = t->hot == TBE_SEAL, down = t->pressed == TBE_SEAL && hot;
-            if (h_close) {   /* art\ui\btn_close_wreath.png */
+            if (tb_docked) {   /* a gold button with an arrow to the left: put the panel away */
+                RectF b(s.X - s.Width * 0.1f, s.Y - s.Height * 0.1f, s.Width * 1.2f, s.Height * 1.2f);
+                float cx = b.X + b.Width / 2, cy = b.Y + b.Height / 2 + (down ? u * 0.8f : 0), k = b.Width * 0.2f;
+                if (!ui_draw(g, "btn_round_blank", b, hot, down)) gold_disc(g, cx, cy, b.Width / 2);
+                Pen a(Color(255, 0xFA, 0xEE, 0xD2), b.Width * 0.085f), e(Color(170, 30, 6, 4), b.Width * 0.16f);
+                a.SetLineJoin(LineJoinRound); a.SetStartCap(LineCapRound); a.SetEndCap(LineCapRound);
+                e.SetLineJoin(LineJoinRound); e.SetStartCap(LineCapRound); e.SetEndCap(LineCapRound);
+                for (int q = 0; q < 2; q++) {
+                    float x = cx - k * 0.75f + q * k * 0.95f;
+                    PointF p[3] = { PointF(x + k * 0.6f, cy - k), PointF(x - k * 0.15f, cy), PointF(x + k * 0.6f, cy + k) };
+                    g.DrawLines(&e, p, 3);
+                }
+                for (int q = 0; q < 2; q++) {
+                    float x = cx - k * 0.75f + q * k * 0.95f;
+                    PointF p[3] = { PointF(x + k * 0.6f, cy - k), PointF(x - k * 0.15f, cy), PointF(x + k * 0.6f, cy + k) };
+                    g.DrawLines(&a, p, 3);
+                }
+            } else if (h_close) {   /* art\ui\btn_close_wreath.png */
                 float k = s.Width * 1.25f / (float)h_close->GetWidth(), cw = h_close->GetWidth() * k, ch = h_close->GetHeight() * k, o = down ? u * 0.8f : 0;
                 g.SetInterpolationMode(InterpolationModeHighQualityBicubic);
                 ImageAttributes ia;
@@ -1930,9 +2064,22 @@ extern "C" void imp_tb_paint(HDC dc, int W, int H, const ImpToolbox *t, int part
     if (t->art && t->art_w >= 162 && t->art_h >= 186) {
         g.SetInterpolationMode(InterpolationModeHighQualityBicubic);
         g.SetPixelOffsetMode(PixelOffsetModeHalf);
-        Bitmap map(162, 162, t->art_w * 4, PixelFormat32bppRGB, (BYTE *)(t->art + 24 * t->art_w));
-        g.DrawImage(&map, G.el[TBE_MAP], 0, 0, 162, 162, UnitPixel, &clampa);
-        if (part == 0) {
+        if (tb_prov) {      /* the province's map is 120 x 120 in a wide green frame */
+            Bitmap map(120, 120, t->art_w * 4, PixelFormat32bppRGB, (BYTE *)(t->art + 45 * t->art_w + 21));
+            g.DrawImage(&map, G.el[TBE_MAP], 0, 0, 120, 120, UnitPixel, &clampa);
+        } else {
+            Bitmap map(162, 162, t->art_w * 4, PixelFormat32bppRGB, (BYTE *)(t->art + 24 * t->art_w));
+            g.DrawImage(&map, G.el[TBE_MAP], 0, 0, 162, 162, UnitPixel, &clampa);
+        }
+        if (part == 0 && tb_prov) {     /* the province's name in place of the selector */
+            RectF r = G.el[TBE_HEADER];
+            LinearGradientBrush lb(PointF(0, r.Y), PointF(0, r.GetBottom()), Color(255, 0x50, 0x14, 0x11), Color(255, 0x2A, 0x09, 0x08));
+            g.FillRectangle(&lb, r);
+            float px = r.Height * 0.46f, tw = txtw(g, t->place, f_disp, px, FontStyleBold);
+            if (tw > r.Width - u * 14 && tw > 0) px *= (r.Width - u * 14) / tw;
+            txt(g, t->place, f_disp, px, FontStyleBold, Color(255, 0xFA, 0xEE, 0xD2), r.X + r.Width / 2, r.Y + r.Height / 2, AC);
+            if (t->grey) { SolidBrush v(Color(120, 120, 118, 112)); g.FillRectangle(&v, r); }
+        } else if (part == 0) {
             if (t->report >= 0 && t->report < 10)
                 tb_selector(g, G.el[TBE_HEADER], u, t->report, t->hot == TBE_HEADER, t->pressed == TBE_HEADER);
             else {   /* the game's own selector, if the report is not known */
@@ -2103,4 +2250,212 @@ static int ui_draw(Graphics &g, const char *name, RectF box, int hot, int presse
     } else g.DrawImage(b, d);
     g.SetInterpolationMode(im);
     return 1;
+}
+
+/* ==== the bar along the top ===================================================================
+ * People, treasury and the date on dark plates set in a porphyry beam, the date in the middle between
+ * laurels, the game's own message at the right.  Units u = height / 34. */
+static Bitmap *hud_shell;
+static int hud_w, hud_h;
+struct HudGeo { float u; RectF btn, people, gold, date, msg; };
+
+static void hud_geo(int W, int H, HudGeo *G)
+{
+    float u = H / 34.0f, y = u * 3.5f, h = H - u * 8;
+    float pw = u * 186, dw = u * 232, bw = u * 108, g = u * 8, c = W / 2.0f;
+    float left = c - dw / 2 - g, need = u * 6 + bw + g + pw + u * 12 + pw;
+    if (need > left) { float k = left / need; pw *= k; bw *= k; g *= k; }           /* a narrow window */
+    G->u = u;
+    G->btn = RectF(u * 6, y + u * 1.5f, bw, h - u * 3);
+    G->gold = RectF(left - pw, y, pw, h);
+    G->people = RectF(G->gold.X - g - pw, y, pw, h);
+    {   /* set the pair in the middle of what is left between the button and the date */
+        float room = G->people.X - G->btn.GetRight() - g;
+        if (room > u * 6) { G->people.X -= room / 3; G->gold.X -= room / 6; }
+    }
+    G->date = RectF(c - dw / 2, u * 1, dw, H - u * 3);
+    float mx = G->date.GetRight() + g * 2;
+    G->msg = RectF(mx, y, W - mx - u * 8, h);
+}
+
+static void hud_plate(Graphics &g, RectF r, float u, float round)
+{
+    GraphicsPath p; rr_path(p, r, round);
+    LinearGradientBrush lb(PointF(0, r.Y), PointF(0, r.GetBottom()), Color(235, 0x1C, 0x0B, 0x09), Color(225, 0x3C, 0x16, 0x12));
+    g.FillPath(&lb, &p);
+    RectF q = r; q.Offset(0, u * 0.9f);
+    GraphicsPath sp; rr_path(sp, q, round);
+    Pen hi(Color(70, 0xF3, 0xDB, 0x94), u * 0.7f); g.DrawPath(&hi, &sp);
+    Pen o(c_gold, u * 1.1f); g.DrawPath(&o, &p);
+}
+
+static void hud_build(int W, int H)
+{
+    HudGeo G;
+    hud_geo(W, H, &G);
+    float u = G.u;
+    delete hud_shell;
+    hud_shell = new Bitmap(W, H, PixelFormat32bppPARGB);
+    hud_w = W; hud_h = H;
+    Graphics g(hud_shell);
+    prep(g);
+    tex_rect(g, t_redm, RectF(0, 0, (REAL)W, (REAL)H), 0.5f);
+    {
+        LinearGradientBrush lb(PointF(0, 0), PointF(0, (REAL)H), Color(40, 255, 190, 160), Color(150, 14, 2, 2));
+        g.FillRectangle(&lb, RectF(0, 0, (REAL)W, (REAL)H));
+        /* a gold cornice below, as on the panels */
+        LinearGradientBrush gb(PointF(0, H - u * 3), PointF(0, (REAL)H), c_goldhi, c_goldlo);
+        g.FillRectangle(&gb, RectF(0, H - u * 2.4f, (REAL)W, u * 1.5f));
+        SolidBrush dk(Color(255, 0x1A, 0x06, 0x05)); g.FillRectangle(&dk, RectF(0, H - u * 0.9f, (REAL)W, u * 0.9f));
+        Pen t(Color(150, 0xC9, 0xA0, 0x4A), u * 0.7f); g.DrawLine(&t, 0.0f, u * 0.5f, (REAL)W, u * 0.5f);
+    }
+    hud_plate(g, G.people, u, u * 3);
+    hud_plate(g, G.gold, u, u * 3);
+    hud_plate(g, G.msg, u, u * 3);
+    /* the date: marble, a little higher than the rest, laurels at its sides */
+    {
+        RectF r = G.date;
+        float lh = r.Height * 0.94f;
+        {
+            GraphicsPath p; rr_path(p, RectF(r.X + u * 1, r.Y + u * 1.5f, r.Width, r.Height), u * 4);
+            SolidBrush sh(Color(120, 10, 2, 2)); g.FillPath(&sh, &p);
+        }
+        GraphicsPath p; rr_path(p, r, u * 4);
+        tex_fill(g, t_marble, p, 0.45f);
+        LinearGradientBrush lb(PointF(0, r.Y), PointF(0, r.GetBottom()), Color(70, 255, 255, 255), Color(70, 110, 80, 40));
+        g.FillPath(&lb, &p);
+        Pen o(c_gold, u * 1.5f); g.DrawPath(&o, &p);
+        GraphicsPath ip; rr_path(ip, RectF(r.X + u * 2.2f, r.Y + u * 2.2f, r.Width - u * 4.4f, r.Height - u * 4.4f), u * 2.6f);
+        Pen in(Color(170, 0xC9, 0xA0, 0x4A), u * 0.6f); g.DrawPath(&in, &ip);
+        if (!ui_draw(g, "laurel_left", RectF(r.X + u * 7, r.Y + (r.Height - lh) / 2, u * 34, lh), 0, 0))
+            imp_laurel(g, PointF(r.X + u * 36, r.GetBottom() - u * 6), PointF(r.X + u * 12, r.Y + u * 6), u * 5, 6, u * 8);
+        if (!ui_draw(g, "laurel_right", RectF(r.GetRight() - u * 41, r.Y + (r.Height - lh) / 2, u * 34, lh), 0, 0))
+            imp_laurel(g, PointF(r.GetRight() - u * 36, r.GetBottom() - u * 6), PointF(r.GetRight() - u * 12, r.Y + u * 6), -u * 5, 6, u * 8);
+    }
+    /* the pictures, a little larger than their plates */
+    {
+        float k = G.people.Height + u * 5;
+        if (!ui_draw(g, "citizens", RectF(G.people.X + u * 2, G.people.Y - u * 3, k * 1.35f, k), 0, 0)) imp_icon(g, IC_CITIZENS, G.people.X + u * 20, G.people.Y + G.people.Height / 2, u * 22);
+        if (!ui_draw(g, "coin_emperor", RectF(G.gold.X + u * 4, G.gold.Y - u * 1.5f, G.gold.Height + u * 3, G.gold.Height + u * 3), 0, 0)) gold_disc(g, G.gold.X + u * 18, G.gold.Y + G.gold.Height / 2, u * 12);
+        ui_draw(g, "scroll", RectF(G.msg.X + u * 4, G.msg.Y + u * 2, u * 24, G.msg.Height - u * 4), 0, 0);
+    }
+    caps(g, L"POPULATION", f_bodyb, u * 6.6f, FontStyleRegular, c_gold, G.people.X + u * 47, G.people.Y + u * 6.4f, AL, 0.14f);
+    caps(g, L"TREASURY", f_bodyb, u * 6.6f, FontStyleRegular, c_gold, G.gold.X + u * 38, G.gold.Y + u * 6.4f, AL, 0.14f);
+}
+
+/* a figure's change, at the right of its plate: an arrow and the amount */
+static void hud_delta(Graphics &g, RectF r, float u, int v, const WCHAR *what, float left, float head)
+{
+    WCHAR n[32];
+    Color c = v > 0 ? Color(255, 0x7F, 0xD0, 0x8E) : v < 0 ? Color(255, 0xF0, 0x86, 0x74) : Color(255, 0xB8, 0xA4, 0x88);
+    float x = r.GetRight() - u * 6, y = r.Y + r.Height * 0.63f, px = u * 9;
+    fmt_num(n, 32, v, 1);
+    float tw = txtw(g, n, f_bodyb, px, FontStyleRegular);
+    if (x - tw - u * 10 < left) return;                      /* no room beside a long figure */
+    txt(g, n, f_bodyb, px, FontStyleRegular, c, x, y, AR);
+    if (v) {
+        float cx = x - tw - u * 5, k = u * 2.7f, s = v > 0 ? -1.0f : 1.0f;
+        PointF p[3] = { PointF(cx, y + s * k), PointF(cx - k, y - s * k * 0.8f), PointF(cx + k, y - s * k * 0.8f) };
+        SolidBrush b(c); g.FillPolygon(&b, p, 3);
+    }
+    tw = caps(g, what, f_bodyb, u * 5.4f, FontStyleRegular, Color(0, 0, 0, 0), -10000, -10000, AL, 0.06f);
+    if (x - tw > head + u * 5) caps(g, what, f_bodyb, u * 5.4f, FontStyleRegular, Color(255, 0xA8, 0x90, 0x6C), x, r.Y + u * 6.4f, AR, 0.06f);
+}
+
+extern "C" int imp_hud_hit(int W, int H, int x, int y)
+{
+    HudGeo G;
+    hud_geo(W, H, &G);
+    return G.btn.Contains((REAL)x, (REAL)y) ? HUD_TOOLBOX : HUD_NONE;
+}
+
+extern "C" void imp_hud_paint(HDC dc, int W, int H, const ImpHud *d)
+{
+    HudGeo G;
+    WCHAR b[200], n[32];
+    if (!g_ok || W < 100 || H < 12) return;
+    if (!hud_shell || hud_w != W || hud_h != H) hud_build(W, H);
+    hud_geo(W, H, &G);
+    float u = G.u;
+    Bitmap back(W, H, PixelFormat32bppPARGB);
+    Graphics g(&back);
+    prep(g);
+    g.DrawImage(hud_shell, 0, 0, W, H);
+    {   /* the Toolbox's button */
+        RectF r = G.btn;
+        int hot = d->hot == HUD_TOOLBOX, down = d->pressed == HUD_TOOLBOX && hot;
+        float cy = r.Y + r.Height / 2 + (down ? u * 0.6f : 0), k = u * 3.4f, ax = r.X + u * 11;
+        GraphicsPath p; rr_path(p, r, u * 3);
+        LinearGradientBrush lb(PointF(0, r.Y), PointF(0, r.GetBottom()), hot && !down ? c_redhi : down ? c_redlo : Color(255, 0x8C, 0x27, 0x21), down ? c_red : c_redlo);
+        g.FillPath(&lb, &p);
+        Pen o(hot ? c_goldhi : c_gold, u * 1.1f); g.DrawPath(&o, &p);
+        Pen a(c_cream, u * 1.7f); a.SetLineJoin(LineJoinRound); a.SetStartCap(LineCapRound); a.SetEndCap(LineCapRound);
+        float s = d->open ? 1.0f : -1.0f;
+        for (int q = 0; q < 2; q++) {
+            float x = ax + (q ? u * 2.4f : -u * 2.4f);
+            PointF c[3] = { PointF(x + s * k * 0.4f, cy - k), PointF(x - s * k * 0.4f, cy), PointF(x + s * k * 0.4f, cy + k) };
+            g.DrawLines(&a, c, 3);
+        }
+        const WCHAR *t = d->open ? L"HIDE TOOLBOX" : L"SHOW TOOLBOX";
+        float px = u * 8, room = r.GetRight() - ax - u * 13, tw = caps(g, t, f_bodyb, px, FontStyleRegular, Color(0, 0, 0, 0), -10000, -10000, AL, 0.05f);
+        if (tw > room) px *= room / tw;
+        caps(g, t, f_bodyb, px, FontStyleRegular, c_cream, ax + u * 8, cy + u * 0.3f, AL, 0.05f);
+    }
+    const Color ivory(255, 0xFB, 0xF1, 0xDA);
+    {
+        RectF r = G.people;
+        fmt_num(n, 32, d->people, 0);
+        txt(g, n, f_disp, u * 15.5f, FontStyleBold, ivory, r.X + u * 47, r.Y + r.Height * 0.64f, AL);
+        if (d->people_known && d->people_d) hud_delta(g, r, u, d->people_d, L"THIS MONTH", r.X + u * 47 + txtw(g, n, f_disp, u * 15.5f, FontStyleBold),
+                                                      r.X + u * 47 + caps(g, L"POPULATION", f_bodyb, u * 6.6f, FontStyleRegular, Color(0, 0, 0, 0), -10000, -10000, AL, 0.14f));
+    }
+    {
+        RectF r = G.gold;
+        fmt_num(n, 32, d->treasury, 0);
+        _snwprintf(b, 64, L"%s Dn", n); b[63] = 0;
+        txt(g, b, f_disp, u * 15.5f, FontStyleBold, d->treasury < 0 ? Color(255, 0xFF, 0x9A, 0x86) : ivory, r.X + u * 38, r.Y + r.Height * 0.64f, AL);
+        if (d->net_known) hud_delta(g, r, u, d->net, d->net < 0 ? L"LOSS / MONTH" : L"PROFIT / MONTH", r.X + u * 38 + txtw(g, b, f_disp, u * 15.5f, FontStyleBold),
+                                    r.X + u * 38 + caps(g, L"TREASURY", f_bodyb, u * 6.6f, FontStyleRegular, Color(0, 0, 0, 0), -10000, -10000, AL, 0.14f));
+    }
+    {   /* month and year, and how far the year has come */
+        RectF r = G.date;
+        float c = r.X + r.Width / 2, w = r.Width - u * 96;
+        WCHAR y[24], m[24];
+        year_str(y, 24, d->year);
+        wcscpy(m, month_names[d->month < 0 || d->month > 11 ? 0 : d->month]); CharUpperW(m);
+        _snwprintf(b, 64, L"%s  \x2022  %s", m, y); b[63] = 0;
+        float px = u * 13, tw = caps(g, b, f_disp, px, FontStyleBold, Color(0, 0, 0, 0), -10000, -10000, AL, 0.04f);
+        if (tw > w) px *= w / tw;
+        caps(g, b, f_disp, px, FontStyleBold, c_red, c, r.Y + r.Height * 0.43f, AC, 0.04f);
+        float pw = w * 0.86f, gap = u * 1.6f, sw = (pw - 11 * gap) / 12, x = c - pw / 2, py = r.Y + r.Height * 0.76f;
+        for (int i = 0; i < 12; i++) {
+            RectF q(x + i * (sw + gap), py, sw, u * 2.6f);
+            SolidBrush f(i < d->month ? c_gold : i == d->month ? c_redhi : Color(110, 0x8A, 0x78, 0x58)); g.FillRectangle(&f, q);
+        }
+    }
+    {   /* the game's message; PAUSED */
+        RectF r = G.msg;
+        float x = r.X + u * 33, right = r.GetRight() - u * 7, cy = r.Y + r.Height / 2;
+        if (d->paused) {
+            float px = u * 8.5f, tw = caps(g, L"PAUSED", f_bodyb, px, FontStyleRegular, Color(0, 0, 0, 0), -10000, -10000, AL, 0.1f);
+            RectF q(right - tw - u * 22, cy - u * 7.5f, tw + u * 22, u * 15);
+            GraphicsPath p; rr_path(p, q, u * 3);
+            LinearGradientBrush lb(PointF(0, q.Y), PointF(0, q.GetBottom()), Color(255, 0xE6, 0xC0, 0x66), Color(255, 0xB0, 0x82, 0x32));
+            g.FillPath(&lb, &p);
+            SolidBrush k(Color(255, 0x3A, 0x12, 0x0C));
+            g.FillRectangle(&k, RectF(q.X + u * 6, cy - u * 3.6f, u * 2.4f, u * 7.2f)); g.FillRectangle(&k, RectF(q.X + u * 10.6f, cy - u * 3.6f, u * 2.4f, u * 7.2f));
+            caps(g, L"PAUSED", f_bodyb, px, FontStyleRegular, Color(255, 0x3A, 0x12, 0x0C), q.X + u * 16.5f, cy + u * 0.3f, AL, 0.1f);
+            right = q.X - u * 6;
+        }
+        if (right > x + u * 20 && d->msg[0]) {
+            FontFamily *ff = d->idle ? f_disp : f_body;
+            float px = u * (d->idle ? 12.5f : 10.5f), tw = txtw(g, d->msg, ff, px, FontStyleRegular);
+            if (tw > right - x) px *= (right - x) / tw < 0.72f ? 0.72f : (right - x) / tw;
+            g.SetClip(RectF(x, r.Y, right - x, r.Height));
+            txt(g, d->msg, ff, px, FontStyleRegular, d->idle ? c_gold : ivory, x, cy, AL);
+            g.ResetClip();
+        }
+    }
+    Graphics screen(dc);
+    screen.DrawImage(&back, 0, 0, W, H);
 }

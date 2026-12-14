@@ -8,6 +8,7 @@ extern "C" {
 #endif
 
 typedef struct { int key, treasury, income, spend, known; } ImpMonth;
+typedef struct { int year, amount; } ImpTribute;        /* the tribute one year cost (year < 0: BC) */
 
 /* hit-test results for the Treasurer view */
 enum {
@@ -25,6 +26,7 @@ typedef struct {
     int acc_amt[5], est_amt[5];              /* signed */
     wchar_t row_label[5][40];
     const ImpMonth *mon; int nmon;           /* whole record; the last 24 are shown */
+    const ImpTribute *trib; int ntrib;       /* oldest first; this year's estimate is est_amt[4] */
     int hover_month;                         /* index into the shown months, or -1 */
     int hot, pressed;                        /* IMP_* under the pointer / held down */
 } ImpTreasury;
@@ -71,7 +73,7 @@ enum {
     TBE_ICON = 9,         /* 15: the build icons, the game's rows of 5 */
     TBE_HEADER = 24,      /* the report selector and its legend button */
     TBE_MAP = 25,         /* the minimap */
-    TBE_SEAL = 26,        /* the close seal */
+    TBE_SEAL = 26,        /* the close seal (docked: the hide button) */
     TBE_N = 27
 };
 typedef struct { RECT r[TBE_N]; RECT relief; int show_relief; float u; } ImpTbLayout;
@@ -82,10 +84,27 @@ typedef struct {
     int hot, pressed;     /* TBE_* under the pointer / held down */
     int treasury, grey;   /* grey: the game has greyed its windows (a report is open) */
     int report;         /* the map report shown: 0 Geography .. 9 Markets, -1 unknown */
+    wchar_t place[64];                       /* over the province's map */
 } ImpToolbox;
+void imp_tb_view(int province);     /* the province's buttons: no housing, no report selector */
+void imp_tb_dock(int docked);      /* docked at the window's left edge: no close seal, no treasury line */
 void imp_tb_layout(int W, int H, ImpTbLayout *L);
 /* part: 0 everything, 1 the minimap only */
 void imp_tb_paint(HDC dc, int W, int H, const ImpToolbox *t, int part);
+
+/* ---- the bar along the top: people, treasury, date, the game's message ---- */
+enum { HUD_NONE = 0, HUD_TOOLBOX };
+typedef struct {
+    int people, people_d, people_known;      /* _d: since the month began */
+    int treasury, net, net_known;            /* net: last month's profit or loss */
+    int year, month;                         /* year < 0: BC; month 0..11 */
+    int paused, open;                        /* open: the Toolbox is shown */
+    int hot, pressed;                        /* HUD_* */
+    int idle;                                /* msg is only the name of the place */
+    wchar_t msg[160];                        /* what the game's status bar says */
+} ImpHud;
+void imp_hud_paint(HDC dc, int W, int H, const ImpHud *d);
+int  imp_hud_hit(int W, int H, int x, int y);
 
 #ifdef __cplusplus
 }

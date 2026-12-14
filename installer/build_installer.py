@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Build dist\\Caesar2-HD-Setup.exe, the one-file installer.
 
-    python installer\\build_installer.py ["1.1 alpha - street people"]
+    python installer\\build_installer.py ["1.3 alpha - updated people animations"]
 
 Needs only Windows (its .NET Framework 4 has the C# compiler) and a normal 64-bit Python 3: a small
 copy of that Python goes into the installer to run this project's own scripts on the player's PC.
@@ -101,7 +101,7 @@ def csc(out, kind, sources, resources, info):
 
 
 def main():
-    version = sys.argv[1] if len(sys.argv) > 1 else "1.1 alpha - street people"
+    version = sys.argv[1] if len(sys.argv) > 1 else "1.3 alpha - updated people animations"
     number = version.split()[0]
     dist = os.path.join(ROOT, "dist")
     os.makedirs(dist, exist_ok=True)
