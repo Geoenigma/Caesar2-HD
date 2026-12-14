@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Province - Caesar II Manual</title>
+<meta name="description" content="Farms, mines, quarries, work camps, warehouses, trading posts, ports, towns and the Empire rating.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="img/illus/forum.png">
+</head>
+<body>
+<header class="topbar"><div class="inner">
+<a class="brand" href="index.html">CAESAR II<small>Manual</small></a>
+<nav aria-label="Chapters"><a href="index.html">Home</a><a href="playing.html">Playing</a><a href="city.html">City</a><a href="economy.html">Economy</a><a href="province.html" aria-current="page">Province</a><a href="military.html">Military</a><a href="career.html">Career</a><a href="buildings.html">Buildings</a></nav>
+</div></header>
+<div class="page">
+<aside class="toc"><h2>On this page</h2><ol><li><a href="#chain">The production chain</a></li><li><a href="#costs">Costs</a></li><li><a href="#industry">Farms, mines and quarries</a></li><li><a href="#warehouse">Warehouses</a></li><li><a href="#camp">Work camps</a></li><li><a href="#trade">Trading posts</a></li><li><a href="#port">Ports and shipyards</a></li><li><a href="#settlements">Towns and tribes</a></li><li><a href="#empire">The Empire rating</a></li><li><a href="#walls">Walls, roads and forts</a></li><li><a href="#checklist">Checklist</a></li></ol></aside>
+<main>
+<h1>The Province</h1>
+<p class="lede">Your city sits in a province of 60 × 60 tiles. Out here you raise the raw goods your city's
+industries need, link the province to the rest of the Empire with roads, and defend it. This chapter
+explains every province building and the numbers behind it.</p>
+
+<figure>
+  <img src="img/shots/province.png" alt="The province map with the Toolbox on the right" width="1920" height="1080" loading="lazy">
+  <figcaption>The province map (Window ▸ Show Province Map). The Toolbox switches to province tools; the small
+  map shows the whole province with your view outlined in yellow.</figcaption>
+</figure>
+
+<h2 id="chain">The production chain</h2>
+<p>Province industry only pays off when every link is in place:</p>
+<ol class="steps">
+  <li><strong>Plebs</strong> assigned to <em>Provincial Work</em> on the Plebeian Tribune screen
+    (<a href="economy.html#plebs">see Plebs</a>).</li>
+  <li>A <strong>Work Camp</strong> touching the industry, to house those plebs.</li>
+  <li>A <strong>Farm, Mine or Quarry</strong> on the right land.</li>
+  <li>A <strong>Warehouse</strong> touching the industry, to store what it makes.</li>
+  <li>A <strong>road</strong> from the industry to your city, ideally inside your walls.</li>
+  <li>City <strong>industries</strong> that use that good, which take it from the warehouses.</li>
+</ol>
+<p>After you place an industry the game offers to switch straight to warehouse mode
+(<q>Structure built. Now change to build warehouse mode?</q>) and then to work camp mode.</p>
+<div class="warn"><strong>Nothing can be built</strong> - in the city or the province - while fewer than 20 plebs
+are working on <em>Construction work</em>. The Plebeian Tribune then reports
+<q>Insufficient Plebs</q>.</div>
+
+<h2 id="costs">Costs</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Building</th><th>Size</th><th class="num">Cost (Dn)</th><th>Where it can go</th></tr></thead>
+<tbody>
+<tr><td>Clear land</td><td>per tile</td><td class="num">3</td><td>anywhere</td></tr>
+<tr><td>Provincial Road</td><td>per tile</td><td class="num">20</td><td>open land</td></tr>
+<tr><td>Provincial Wall</td><td>per tile</td><td class="num">50</td><td>not at the map edge</td></tr>
+<tr><td>Work Camp</td><td>1 × 1</td><td class="num">100</td><td>touching a farm, mine, quarry, trading post or port</td></tr>
+<tr><td>Warehouse</td><td>1 × 1</td><td class="num">150</td><td>touching a farm, mine, quarry, trading post or port</td></tr>
+<tr><td>Farm</td><td>2 × 2</td><td class="num">250</td><td>all four tiles fertile</td></tr>
+<tr><td>Mine</td><td>2 × 2</td><td class="num">250</td><td>all four tiles rocky or hilly</td></tr>
+<tr><td>Quarry</td><td>2 × 2</td><td class="num">250</td><td>all four tiles rocky or hilly</td></tr>
+<tr><td>Shipyard</td><td>2 × 2</td><td class="num">400</td><td>open land</td></tr>
+<tr><td>Fort</td><td>1 × 1</td><td class="num">500</td><td>raises a cohort (<a href="military.html">Military</a>)</td></tr>
+<tr><td>Trading Post</td><td>2 × 2</td><td class="num">500</td><td>open land</td></tr>
+<tr><td>Port</td><td>2 × 2</td><td class="num">1000</td><td>on the coast</td></tr>
+</tbody></table></div>
+<p class="source">Costs checked against the bytes of the v1.01 program (table region_costs).</p>
+
+<h2 id="industry">Farms, mines and quarries</h2>
+<div class="grid">
+  <figure class="card"><img src="img/illus/farm.png" alt="Farm" width="182" height="132" class="pixel"><figcaption><strong>Farm</strong> - fertile land only; you choose the crop.</figcaption></figure>
+  <figure class="card"><img src="img/illus/mine.png" alt="Mine" width="182" height="132" class="pixel"><figcaption><strong>Mine</strong> - rock or hills; the ore is set by the province.</figcaption></figure>
+  <figure class="card"><img src="img/illus/quarry.png" alt="Quarry" width="182" height="132" class="pixel"><figcaption><strong>Quarry</strong> - rock or hills; the stone is set by the province.</figcaption></figure>
+</div>
+<p>Each industry has an output level from 0 to 3, worked out again on every pass of the game over the
+province map (many times a month):</p>
+<div class="card">
+<p style="margin:0"><strong>level = work camps touching it × camp strength</strong>, then</p>
+<ul style="margin:6px 0 0">
+  <li>no road touching the industry → level 0 (<q>This industry needs a road connection to the city</q>);</li>
+  <li>a road, but outside your walls → level − 1 (<q>A gate between the city and this industry has
+  reduced business confidence</q>);</li>
+  <li>never more than 3.</li>
+</ul>
+</div>
+<p>"Touching" means any tile in the ring around the 2 × 2 block (a 4 × 4 area).</p>
+
+<h3 id="camp-strength">Camp strength</h3>
+<p>All work camps in the province share the plebs on <em>Provincial Work</em> equally:</p>
+<p class="card"><strong>camp strength = Provincial Work plebs ÷ number of camps ÷ 10</strong>, rounded down, at most 3.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Plebs per camp</th><th class="num">Strength</th><th>What the camp's info says</th></tr></thead>
+<tbody>
+<tr><td>0-9</td><td class="num">0</td><td>This work camp is empty</td></tr>
+<tr><td>10-19</td><td class="num">1</td><td>...only a third full</td></tr>
+<tr><td>20-29</td><td class="num">2</td><td>...two thirds full</td></tr>
+<tr><td>30 or more</td><td class="num">3</td><td>...its maximum complement of plebs</td></tr>
+</tbody></table></div>
+<div class="tip"><strong>One full camp is enough.</strong> A single camp with 30 plebs already gives an industry
+the top level of 3. Extra camps elsewhere spread the same plebs thinner and weaken <em>every</em> camp, so only
+build camps you can fill.</div>
+
+<h3 id="losses">Losses on the way</h3>
+<p>Each pass a random 0-3 units are lost before the output reaches a warehouse. Harder provinces lose more:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Province difficulty</th><th class="num">1</th><th class="num">2</th><th class="num">3</th><th class="num">4</th><th class="num">5</th><th class="num">6</th><th class="num">7</th><th class="num">8</th><th class="num">9</th><th class="num">10</th></tr></thead>
+<tbody><tr><td>Average units lost per pass</td><td class="num">0</td><td class="num">0.13</td><td class="num">0.25</td><td class="num">0.38</td><td class="num">0.5</td><td class="num">0.75</td><td class="num">1.0</td><td class="num">1.25</td><td class="num">1.63</td><td class="num">1.88</td></tr></tbody>
+</table></div>
+<p>So a level-3 industry delivers 3 units a pass in an easy province, and about 1.1 in the hardest.</p>
+
+<h2 id="warehouse">Warehouses</h2>
+<figure class="float-right card"><img src="img/illus/warehouse.png" alt="Warehouse" width="182" height="132" class="pixel"><figcaption>Warehouse</figcaption></figure>
+<ul>
+  <li>Must touch a farm, mine, quarry, trading post or port.</li>
+  <li>Holds up to <strong>15 units of one kind</strong> of goods. An empty warehouse takes whatever arrives
+  first and keeps that kind until it is empty again.</li>
+  <li>Industries, posts and ports only deliver into warehouses touching them. If those are full, or hold a
+  different good, the output is lost - a busy industry may need two.</li>
+</ul>
+<h3 id="to-city">How goods reach the city</h3>
+<p>On each supply check, every city industry that needs a good takes 1 unit of it from the province's
+warehouses (all warehouses holding that good count together). The game then works out the
+<strong>supply %</strong> for that good:</p>
+<p class="card"><strong>supply % = units delivered × 100 ÷ city industries needing that good</strong></p>
+<p>Supply caps how large each of those city industries can grow, and with it the industry tax
+(<a href="economy.html#industry">see City industry</a>):</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Supply</th><th class="num">0%</th><th class="num">1-20%</th><th class="num">21-34%</th><th class="num">35-50%</th><th class="num">51-67%</th><th class="num">68-75%</th><th class="num">76-99%</th><th class="num">100%</th></tr></thead>
+<tbody><tr><td>Highest city industry level</td><td class="num">0</td><td class="num">1</td><td class="num">2</td><td class="num">3</td><td class="num">4</td><td class="num">5</td><td class="num">6</td><td class="num">7</td></tr></tbody>
+</table></div>
+<p class="clear">Leftover units stay in the warehouse for the next check - and for the Emperor, whose requests
+for goods are taken from your warehouses too.</p>
+
+<h2 id="camp">Work camps</h2>
+<figure class="float-right card"><img src="img/illus/work_camp.png" alt="Work camp" width="182" height="132" class="pixel"><figcaption>Work camp</figcaption></figure>
+<p>A work camp must touch a farm, mine, quarry, trading post or port. Its picture shows how full it is
+(empty, a third, two thirds, full). Each camp adds 30 to the <em>Need</em> of Provincial Work on the
+Plebeian Tribune screen.</p>
+<div class="clear"></div>
+
+<h2 id="trade">Trading posts</h2>
+<figure class="float-right card"><img src="img/illus/trading_post.png" alt="Trading post" width="182" height="132" class="pixel"><figcaption>Trading post - needs no workers</figcaption></figure>
+<p>Land traders arrive along the roads at the edges of the map every few passes. When one arrives, the
+nearest trading post within 16 tiles has its trade timer set: <strong>7</strong> if it is within 2 tiles of the
+trader, falling to <strong>1</strong> at 16 tiles. The timer drops by 1 every pass.</p>
+<p>Trade level = timer − 1 (at most 3), with the same road rules as industries. Each pass the post puts that many
+units of the trader's goods - the main export of the neighbouring province on that side - into the warehouses
+touching it.</p>
+<div class="tip"><strong>Tip:</strong> put trading posts right beside the roads traders use, near the border.</div>
+<div class="clear"></div>
+
+<h2 id="port">Ports and shipyards</h2>
+<div class="grid">
+  <figure class="card"><img src="img/illus/port.png" alt="Port" width="182" height="132" class="pixel"><figcaption><strong>Port</strong> - on the coast</figcaption></figure>
+  <figure class="card"><img src="img/illus/shipyard.png" alt="Shipyard" width="182" height="132" class="pixel"><figcaption><strong>Shipyard</strong></figcaption></figure>
+</div>
+<p>Provinces with a sea border get trade ships as well as, or instead of, land traders. When a ship docks:</p>
+<ul>
+  <li>the port's trade timer is set to the top value, 7;</li>
+  <li>if the port has a road, <strong>15 units</strong> of the ship's cargo go at once into the warehouses touching it;</li>
+  <li>the port remembers which direction the ship came from.</li>
+</ul>
+<p>A port's timer drops by 1 only every second pass, so it stays busy longer than a trading post. A shipyard
+within the ring around a port marks the port as having one; ships docking there wait longer before leaving.
+A port with a road that a ship has visited also counts as an <a href="#empire">Empire link</a> in that ship's direction.</p>
+
+<h2 id="settlements">Towns and tribes</h2>
+<div class="grid">
+  <figure class="card"><img src="img/illus/roman_town.png" alt="Roman town" width="182" height="132" class="pixel"><figcaption><strong>Roman Town</strong></figcaption></figure>
+  <figure class="card"><img src="img/illus/border_town.png" alt="Border town" width="182" height="132" class="pixel"><figcaption><strong>Border Town</strong> - your link to the Empire</figcaption></figure>
+  <figure class="card"><img src="img/illus/tribe.png" alt="Tribe" width="182" height="132" class="pixel"><figcaption><strong>Tribe</strong> - weak, local, strong or powerful</figcaption></figure>
+</div>
+<p>You do not build towns. They grow and shrink with your city's population:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>City population over</th><th class="num">250</th><th class="num">500</th><th class="num">1,000</th><th class="num">2,000</th><th class="num">4,000</th><th class="num">8,000</th><th class="num">12,000</th></tr></thead>
+<tbody><tr><td>Base level</td><td class="num">1</td><td class="num">2</td><td class="num">3</td><td class="num">4</td><td class="num">5</td><td class="num">6</td><td class="num">7</td></tr></tbody>
+</table></div>
+<p>A town's level is (base level − 1) ÷ 2, plus <strong>4</strong> if a road reaches it inside your walls, or
+<strong>2</strong> if the road is outside the walls. Without a road it stays small (<q>This settlement needs a road
+connection to the city</q>). Your own city's picture on the province map follows the base level.</p>
+
+<h2 id="empire">The Empire rating</h2>
+<p>The province is what your Empire rating measures (the other ratings are in <a href="career.html#ratings">Career</a>):</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Item</th><th class="num">Points</th></tr></thead>
+<tbody>
+<tr><td>Imperial favour</td><td class="num">(favour − 80) ÷ 10</td></tr>
+<tr><td>Each Empire link - one per direction: a Border Town reached by road, or a port with a road that a ship from that side visited</td><td class="num">15</td></tr>
+<tr><td>Each Roman Town reached by road</td><td class="num">5</td></tr>
+<tr><td>Every 2 work camps + warehouses</td><td class="num">1</td></tr>
+<tr><td>Each farm, mine, quarry</td><td class="num">1</td></tr>
+<tr><td>Each trading post</td><td class="num">2</td></tr>
+<tr><td>Each shipyard</td><td class="num">2</td></tr>
+</tbody></table></div>
+<p>The total is kept between 0 and 100 <strong>and</strong> can never exceed your city's population ÷ 10 - a city of
+300 people tops out at 30, however much you build. Roads to the border towns are by far the biggest item.</p>
+<div class="note"><strong>Empire links help the city too.</strong> With none, city industries can never grow past
+level 4; one link gives them +1, two or more +2.</div>
+
+<h2 id="walls">Walls, roads and forts</h2>
+<div class="grid">
+  <figure class="card"><img src="img/illus/province_road.png" alt="Provincial road" width="182" height="132" class="pixel"><figcaption><strong>Provincial Road</strong> - 20 Dn a tile</figcaption></figure>
+  <figure class="card"><img src="img/illus/province_wall.png" alt="Provincial wall" width="182" height="132" class="pixel"><figcaption><strong>Provincial Wall</strong> - 50 Dn a tile</figcaption></figure>
+  <figure class="card"><img src="img/illus/fort.png" alt="Fort" width="182" height="132" class="pixel"><figcaption><strong>Fort</strong> - 500 Dn, raises a cohort</figcaption></figure>
+</div>
+<p>Provincial walls divide the province into "inside" and "outside" the walls. Industries, trading posts and
+ports outside lose one output level, and towns outside get only +2 from a road instead of +4. Forts and the
+army are covered in <a href="military.html">Military</a>.</p>
+
+<h2 id="checklist">Checklist</h2>
+<ol class="steps">
+  <li>Keep at least 20 plebs plus everything the city needs, or you cannot build.</li>
+  <li>Put 30 plebs on Provincial Work for every work camp.</li>
+  <li>Industry → one work camp touching it → one or two warehouses touching it → a road to the city, inside the walls.</li>
+  <li>Only build as many camps as you can fill.</li>
+  <li>Produce what your city's industries actually use, or the goods just pile up.</li>
+  <li>Run roads to the border towns: each is worth 15 Empire rating.</li>
+</ol>
+<footer>Caesar II (Impressions Games, 1995), Windows CD version 1.01.  This manual describes the game's
+rules as found in its program code; numbers are the game's own.  Pictures are taken from the game's
+data files.  Chapter: The Province.</footer>
+</main>
+</div>
+</body>
+</html>

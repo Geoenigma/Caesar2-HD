@@ -1,0 +1,28 @@
+# The original game, and everything made from it, stays out of this repository.
+*.iso
+*.ISO
+/Game/
+/SAVE/
+/BuildingExport/
+/AssetExport/*
+!/AssetExport/hd/
+/Manual/img/*
+!/Manual/img/shots/
+*.PL8
+*.LBM
+*.256
+*.SMK
+*.WAV
+*.SAV
+CAESAR2*.EXE
+!/tools/launcher/Caesar2HD.exe
+WING32.DLL
+CD.DAT
+
+# builds and scratch
+__pycache__/
+*.pyc
+*.obj
+c2hd_test.dll
+c2hd.log
+.tripo/

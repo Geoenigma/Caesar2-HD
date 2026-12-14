@@ -1,0 +1,374 @@
+CAESAR II - HOW PROVINCE BUILDINGS AND EMPLOYMENT WORK
+======================================================
+
+Worked out from the game's own code (the reconstruction in CaesarGit\src,
+which is matched function by function against the Windows CAESAR2.EXE).
+Costs, starting pleb numbers and the growth tables were checked directly
+against the bytes of the v1.01 exe; wording in quotes is the game's own
+text from C2.ENG.
+
+"Pass" below means one sweep of the game over the province map. It runs
+continuously in the background, many times a month.
+
+
+PART 1 - PLEBS: THE LABOUR POOL
+-------------------------------
+
+Plebs are not your citizens. They are a separate pool of labourers that
+you pay for on the Plebeian Tribune screen in the Forum. Every province
+starts with 40 plebs.
+
+1.1 Pleb numbers (once a month)
+
+  You set the monthly welfare bill (starts at 7 Dn, 8-10 Dn on harder
+  provinces). Each month the game works out:
+
+      quality = 100 x (7 - difficulty/3) x bill / plebs
+
+  (difficulty is the province difficulty 1-10; difficulty/3 rounds down,
+  so it is 0 for 1-2, 1 for 3-5, 2 for 6-8, 3 for 9-10.)
+
+      quality      births   deaths   net per month
+      under 10       1%      50%     collapses
+      10-24          2%      30%
+      25-49          3%      20%
+      50-74          4%      15%
+      75-94          5%       9%     slowly shrinking (-4%)
+      95-105         --      --      no change at all
+      106-125        8%       6%     +2%
+      126-150        9%       5%     +4%
+      151-200       11%       4%     +7%
+      201-300       15%       3%     +12%
+      301-500       20%       2%     +18%
+      501-750       40%       2%     +38%
+      751-1000      60%       2%
+      1001-1500    100%       2%
+      1501-2000    150%       2%
+      over 2000    200%       2%
+
+  (plus 1 extra pleb on every month that changes)
+
+  Rule of thumb: to hold plebs steady, bill = plebs / (7 - difficulty/3).
+  On an easy province that is about plebs / 7. Pay more than that and
+  they grow, less and they shrink. The Tribune screen shows the next
+  month's estimate and a long-run ("final") estimate from 100 months of
+  the current bill, so you can tune it before committing.
+
+  The bill is charged every month as an operating cost.
+
+1.2 Where plebs go
+
+  The Tribune screen has 7 duties plus "Idle Plebs". Each duty shows
+  "current / Need". Plebs are filled in this priority order every month;
+  if you run short, the duties at the bottom lose out first:
+
+    1. Construction work   Need 20 (fixed). Always filled first.
+    2. Fire Prevention     Need = burnable city buildings / 8 (roughly)
+    3. City Roads          Need = city road tiles / 8
+    4. City Water          Need = (fountains + baths with water) x 2
+    5. City Walls          Need = city wall tiles / 8
+    6. Provincial Work     Need = work camps x 30
+    7. Army Duty           (plebs serving as auxiliaries; plebs lost
+                            in battle as auxiliaries die for good)
+       Idle Plebs          whatever is left over
+
+  Duties 6 and 7 show N/A in peace mode.
+
+  Clicking + on a duty takes a pleb from Idle first; if none are idle, it
+  takes one from Army Duty, then Provincial Work, Walls, Water, Roads,
+  Fire, in that order. The "Need" button moves a duty to exactly its need.
+
+1.3 What happens when a duty is short
+
+  Construction short (under 20 plebs in total): you cannot build
+  ANYTHING, in the city or the province. Message: "Insufficient Plebs -
+  ... you do not have enough able-bodied plebs available to support
+  construction activities."
+
+  Fire, Roads, Walls: every census the shortfall in percent is added to
+  a counter (e.g. half-staffed adds 50). Each time the counter passes 100,
+  one random building burns down / one road tile breaks / one wall tile
+  collapses. So 50% staffing means a disaster about every second census,
+  10% staffing almost every census. Fully staffed means none.
+
+  Water: water coverage (staffed / need) is turned into a 0-16 rating.
+  Fountains and baths then only work that fraction of the time (rating
+  16 = always, 8 = half the time, 0 = never), so houses lose water on and
+  off and fail to evolve.
+
+  Provincial Work: see work camps below.
+
+
+PART 2 - EMPLOYMENT (THE CITIZENS' JOBS)
+----------------------------------------
+
+The "Employment is xx%" figure on the Census panel is about your
+citizens, not plebs. Plebs never count as employment.
+
+2.1 Jobs
+
+  Only these buildings provide jobs:
+
+      Forum         small 40   medium 80   large 120
+      Temple        small 10   medium 20   large 30
+      Baths          20  (only while supplied with water)
+      Prefecture     25
+      Barracks       30
+      Grammaticus    30
+      Rhetor         80
+      Library        60  (only with road + forum access)
+      Hospital       80  (only with road + forum access)
+      Theatre        25
+      Odeum          30
+      Arena          50
+      Colosseum      60
+      Circus         80
+      Circus Maximus 100
+      Market         20
+      Industry       60  (every city industry/business building)
+
+  Houses, roads, walls, fountains, gardens, plazas, towers, gates and
+  all province buildings give no jobs.
+
+2.2 The rate
+
+      employment % = jobs x 100 / population  +  conscription rate
+
+  capped at 100%. A city under 50 people always counts as 100%.
+  Conscription counts as employment, so raising conscription raises
+  the figure.
+
+2.3 What it does
+
+  Employment only affects population growth. Each month the growth
+  pressure gets:
+
+      employment    effect
+      100%            0
+      80-99%         -1
+      65-79%         -2
+      55-64%         -3
+      45-54%         -4
+      35-44%         -5
+      30-34%         -6
+      25-29%         -7
+      20-24%         -8
+      15-19%         -9
+      10-14%        -10
+       5-9%         -12
+       0-4%         -15
+
+  Tax and province difficulty are added to the same pressure, which is
+  kept between -36 and +36; growth = pressure / 8. Full employment never
+  boosts growth, it only removes the penalty. There is no penalty for
+  having more jobs than people.
+
+
+PART 3 - PROVINCE BUILDINGS
+---------------------------
+
+3.1 Costs (checked against the v1.01 exe)
+
+      Clear land        3 per tile
+      Road             20 per tile
+      Wall             50 per tile
+      Work Camp       100
+      Warehouse       150
+      Farm            250
+      Mine            250
+      Quarry          250
+      Shipyard        400
+      Fort            500
+      Trading Post    500
+      Port           1000
+
+  Nothing can be built while Construction work is short of its 20 plebs.
+
+3.2 The production chain
+
+      plebs -> Provincial Work -> Work Camp -> Farm/Mine/Quarry
+            -> Warehouse -> city industries that use that good
+
+  Every link is required. The game prompts you after placing an
+  industry: "Structure built. Now change to build warehouse mode?" and
+  then "...build workcamp mode?".
+
+3.3 Farm, Mine, Quarry (2x2)
+
+  Placement:
+    Farm   - all 4 tiles must be fertile land. You choose the crop.
+    Mine   - all 4 tiles must be rocky or hilly. The ore is fixed by the
+             province.
+    Quarry - same land as a mine. The stone is fixed by the province.
+
+  Output level (0-3), worked out every pass:
+
+      level = (work camps touching it) x (camp strength)
+
+    then
+      - no road touching the industry   -> level 0
+        ("This industry needs a road connection to the city...")
+      - road, but outside your walls    -> level - 1
+        ("A gate between the city and this industry has reduced
+          business confidence...")
+      - capped at 3
+
+  "Touching" means in the ring of tiles around the 2x2 block (a 4x4
+  area including the industry).
+
+  Camp strength (0-3) is the same for every camp in the province:
+
+      camp strength = Provincial Work plebs / number of camps / 10
+
+  rounded down, max 3. So each camp needs 30 plebs to be full:
+
+      plebs per camp   camp strength   camp text
+       0-9                 0           "This work camp is empty"
+      10-19                1           "only a third full"
+      20-29                2           "two thirds full"
+      30+                  3           "its maximum complement"
+
+  One full camp next to an industry already gives the maximum level 3.
+  Two camps help only when your plebs are spread thin (two camps at
+  strength 1 or 2 add together, still max 3). Building extra camps
+  anywhere else in the province SPREADS the same plebs over more camps
+  and weakens all of them - only build camps you can fill.
+
+  Loss to raiders/difficulty: each pass a random 0-3 units are
+  subtracted from the output before it reaches the warehouse. On average:
+
+      difficulty  1    2    3    4    5    6    7    8    9    10
+      avg loss    0   .13  .25  .38  .5  .75  1.0 1.25 1.63 1.88
+
+  So on easy provinces a level-3 industry delivers 3 units a pass; on
+  the hardest about 1.1.
+
+3.4 Warehouse (1x1)
+
+  Must touch a farm, mine, quarry, trading post or port (any of the 8
+  surrounding tiles).
+
+  Holds up to 15 units of ONE kind of goods. An empty warehouse takes
+  whatever arrives first and is then locked to that kind until it is
+  emptied again.
+
+  An industry/post/port only delivers into warehouses in the 4x4 ring
+  around it. If they are full, or locked to another good, the output is
+  simply lost. A busy industry may need two warehouses.
+
+  How the city uses it: on each supply check every city industry
+  building that needs that good takes 1 unit from the province's
+  warehouses (all warehouses holding that good, anywhere in the
+  province, are pooled). The supply % for that good is
+
+      units delivered x 100 / city industries needing it
+
+  Supply % caps how big each of those city industries can grow:
+
+      supply   max city industry level (0-7)
+        0%          0  (no output, no tax)
+       1-20%        1
+      21-34%        2
+      35-50%        3
+      51-67%        4
+      68-75%        5
+      76-99%        6
+      100%          7
+
+  Industry tax comes from those levels, so feeding the city industries is
+  where the province pays for itself. Leftover units stay in the
+  warehouse for the next check (and for the Emperor's requests, which
+  are taken from your warehouses too).
+
+3.5 Work Camp (1x1)
+
+  Must touch a farm, mine, quarry, trading post or port. Its picture
+  shows its strength (empty / third / two thirds / full). Each camp adds
+  30 to the Provincial Work "Need" on the Tribune screen.
+
+3.6 Trading Post (2x2, no workers needed)
+
+  Land traders arrive along the roads at the map edges every few passes.
+  When one arrives, the nearest trading post within 16 tiles gets its
+  trade timer set: 7 if within 2 tiles, falling to 1 at 16 tiles. The
+  timer drops by 1 every pass.
+
+  Trade level = timer - 1, capped at 3, then the same road rules as
+  industries (no road = 0, outside walls = -1). Each pass the post puts
+  that many units of the trader's goods (the main export of the
+  neighbouring province on that side) into warehouses touching it.
+
+  Put trading posts right by the roads traders use, near the border.
+
+3.7 Port (2x2 on the coast) and Shipyard (2x2)
+
+  Provinces with a sea border get trade ships instead of (or as well as)
+  land traders. When a ship docks at a port:
+    - the port's trade timer is set to the top value (7),
+    - if the port has a road, 15 units of the ship's cargo go into the
+      warehouses touching the port at once,
+    - the port records which direction the ship came from.
+
+  The port timer drops by 1 every second pass, so a port stays busy
+  longer than a trading post.
+
+  A shipyard within the ring around a port marks that port as having a
+  shipyard; ships docking there wait longer before leaving.
+
+  A port with a road that has received a ship counts as an empire link
+  in that ship's direction (see 3.9).
+
+3.8 Settlements (Roman towns and border towns)
+
+  You do not build these. They grow and shrink with your city's
+  population:
+
+      city population  > 250  500  1000  2000  4000  8000  12000
+      base level          1    2    3     4     5     6     7
+
+  Town level = (base level - 1) / 2, then +4 if a road reaches the
+  town inside your walls, or +2 if the road is outside your walls. A
+  town without a road stays small ("This settlement needs a road
+  connection to the city").
+
+  Your own city's picture on the province map follows the base level.
+
+3.9 Empire rating (what the province is worth)
+
+      (Imperial favour - 80) / 10
+    + 15 per empire link (each of the 4 directions: a border town reached
+         by road, or a port with road that a ship from that side visited)
+    +  5 per Roman town reached by road
+    +  1 per 2 work camps + warehouses
+    +  1 per farm, mine, quarry
+    +  2 per trading post
+    +  2 per shipyard
+
+  then capped at 0-100 AND at (city population / 10). So a city of 300
+  can never have more than 30 Empire rating, however much you build.
+  Roads to border towns are by far the biggest item.
+
+  Empire links also matter to the city: with none, city industries can
+  never grow past level 4; one link gives them +1, two or more +2.
+
+3.10 Fort and Walls
+
+  Fort (500): raises a cohort for the province army (up to 10).
+  Provincial Wall (50 per tile): defines "inside" and "outside" the
+  walls. Industries, trading posts and ports outside the walls lose 1
+  output level; towns outside only get +2 instead of +4 from a road.
+
+
+PART 4 - QUICK CHECKLIST
+------------------------
+
+  1. Keep plebs >= 20 + all the city needs, or you cannot build.
+  2. Set Provincial Work to 30 per work camp.
+  3. Industry -> one work camp touching it -> one or two warehouses
+     touching it -> a road from it to your city, inside the walls.
+  4. Only build as many camps as you can fill (30 plebs each).
+  5. Match industries to what your city's industries actually need, or
+     the goods just pile up.
+  6. Run roads to the border towns - each is worth 15 Empire rating.
+  7. Raise city employment with services and industries; only below
+     100% does it cost you growth.

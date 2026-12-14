@@ -1,0 +1,115 @@
+# Caesar II HD
+
+**A passion project that brings *Caesar II* (1995) to the modern age.**
+
+Caesar II is the city builder a lot of us grew up with. This project modernizes it in high
+definition: it keeps the game exactly as it plays, and gives it the resolution, the detail and the
+comfort of a game made today. It runs on Windows 10 and 11, fills your screen, and redraws the city
+with new HD art.
+
+It is made in my spare time, for the love of the game.
+
+![The city in HD, with the new Construction panel](docs/images/city.jpg)
+
+## What it does
+
+* **HD city.** The terrain, all 32 stages of housing, every public building and the people in the
+  streets are redrawn in high detail.
+* **Smooth zoom.** Use the mouse wheel to glide from the whole map down to street level, twice as
+  close as the original game allowed.
+* **Your full resolution.** The city view is larger, everything scales to your desktop, and menus and
+  text stay sharp.
+* **A new Roman interface.** The Construction panel, the Imperial Treasurer, the Merchant and the
+  game's dialogs get marble, parchment and gold.
+* **Helpful overlays.** See how far a building reaches before you place it, and where the water goes.
+* **Runs on modern Windows.** No CD in the drive, no installer, no compatibility tricks, and a game
+  speed that suits today's computers.
+* **An illustrated manual** in HTML, plus working in-game help.
+
+*Left: the original graphics, enlarged. Right: Caesar II HD.*
+
+![The original graphics on the left, the HD city on the right](docs/images/before_after.jpg)
+
+![Walls, gates, circuses and forums](docs/images/public_buildings.jpg)
+
+![A full house at the Circus Maximus](docs/images/circus_maximus.jpg)
+
+## What you need
+
+* Your own copy of **Caesar II for Windows 95, version 1.01**, as a CD image (`.iso`). The installer
+  checks the version and stops if it is a different one.
+* Windows 10 or 11.
+* [Python 3](https://www.python.org/downloads/) on your PATH. It is used only while installing.
+
+**No part of the original game is included here.** This repository holds only the new code, the new
+art and the tools. You need to own the game.
+
+## Install
+
+1. Download this repository (**Code → Download ZIP**) and unpack it, or clone it.
+2. Put your CD image in the folder and name it `CAESAR2.ISO`.
+3. Open PowerShell in the folder and run:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File make_install.ps1
+   ```
+
+   If your image is somewhere else, add `-Iso "D:\path\to\your.iso"`.
+
+4. Start `Game\Caesar2HD.exe`.
+
+The installer reads your CD image without changing it and puts everything in the new `Game` folder.
+
+## Controls
+
+| Key | What it does |
+|---|---|
+| Mouse wheel | Zoom at the pointer |
+| W A S D or arrow keys | Scroll the city |
+| V | Show or hide a building's reach while placing it |
+| O | Show or hide the water overlay |
+
+The settings are in `Game\c2hd.ini`, with a comment for each one. You can turn the HD art, the smooth
+zoom and the new panels on or off one by one.
+
+## Not finished yet
+
+* The province map and the battles still use the original graphics, enlarged.
+* Fire, flags, goods icons and the report overlays in the city still use smoothed original graphics.
+* A few terrain and people pictures have no HD version yet, so the original one is shown.
+
+Found a problem? Please [open an issue](https://github.com/Geoenigma/Caesar2-HD/issues) and say what
+you were doing and what your screen resolution is.
+
+## ☕ Buy me a coffee
+
+This is a passion project, and it will stay free. If it brought back some good memories and you would
+like to support the work, you can buy me a coffee. Thank you!
+
+[![Buy me a coffee with PayPal](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-0070BA?style=for-the-badge&logo=paypal&logoColor=white)](https://www.paypal.com/ncp/payment/6X3FY5RM4MV8W)
+
+## For developers
+
+| Folder | What is in it |
+|---|---|
+| `tools/hd` | The display layer, `c2hd.dll` (C and C++). `python tools/hd/build_c2hd.py` builds it with Visual Studio 2022 |
+| `patches` | The patches for the game program: wider city view, no 256-colour prompt |
+| `AssetExport/hd` | The HD pictures, one per original sprite number, and the scripts that made them |
+| `design`, `docs` | How the drawing works, the interface design and the [technical notes](docs/TECHNICAL_NOTES.txt) |
+
+The display layer records what the 1995 engine draws and redraws it from the HD pictures at your
+screen's resolution. The game's own logic is untouched. See
+[design/city_hd_sprites.md](design/city_hd_sprites.md).
+
+## Credits
+
+* *Caesar II* was created by Impressions Games and published by Sierra On-Line.
+* The [caesar2-reconstruction](https://github.com/second-impressions/caesar2-reconstruction) project
+  made it possible to understand how the game works inside.
+* The HD building art was made with AI image tools (Tripo) from the original designs, then cut,
+  aligned and checked against the game's sprites.
+
+This is an unofficial fan project. It is not affiliated with or endorsed by the owners of Caesar II.
+All trademarks belong to their owners.
+
+The code is licensed under the [GNU GPL v3](LICENSE).

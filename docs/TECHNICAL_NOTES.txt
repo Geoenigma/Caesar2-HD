@@ -1,0 +1,406 @@
+Caesar II for Win95 v1.01 (CAESAR2.EXE sha256 af640153...dd01) on Windows 10/11
+==============================================================================
+
+Play:   run Game\CAESAR2_WIDE.EXE (or Game\Caesar2HD.exe, which starts it).  The game runs at
+        your desktop resolution: c2hd.dll gives it a 1280x720-class screen and enlarges every
+        picture to fill yours (1.5x on 1920x1080, 2x on 2560x1440, 3x on 3840x2160), while
+        menus, the status bar and Windows dialogs stay sharp at native size.  The display mode
+        is never changed.  Settings: Game\c2hd.ini (see 7. below).  Game\CAESAR2.EXE is the
+        standard-size build (800x600-class screen, 1.75x on 1080p).
+        In the city view, press O to show or hide the water overlay (see 9. below).
+        Caesar2HD.exe only switches the display mode when c2hd.dll is missing (then 1280x720 /
+        1024x768), or when Game\Caesar2HD.ini asks for one:
+            [Display]
+            Width=1600
+            Height=900
+No CD/ISO needed, no installer, nothing written outside this folder.
+Rebuild from the ISO:  powershell -ExecutionPolicy Bypass -File make_install.ps1
+        (needs Python 3 on PATH for patches\patch_exe.py)
+
+What was wrong, and the fix (found by disassembling CAESAR2.EXE / WING32.DLL and
+cross-checking the caesar2-reconstruction repo's Windows-platform source):
+
+1. WinG missing.  The game draws through WinG (WING32.DLL), which modern Windows
+   doesn't ship.  The 32-bit WinG 1.0 DLL from the CD (System\WING\WING32.DL_)
+   still works, but refuses to load anywhere except the system directory
+   ("WinG Installation Error").  Fix: our copy in Game\ has that check NOPed
+   (file offset 0xA55: 75 11 -> 90 90).  CAESAR2.EXE itself is unmodified.
+
+2. CD check.  WinMain reads [Config] CDDRIVE from .\caesar2.ini and tests
+   "<drive>cd.dat".  With no ini the drive is empty, so it tests .\cd.dat and
+   loads media from .\C2Win95\{Pl8,Raw,Smk,data}.  Fix: CD.DAT + C2Win95\ tree
+   in the game folder.
+
+3. Files the old installer placed in data\.  The exe opens data\c2_start.dat
+   (else "gError = 8") and data\ntexts.txt (else every UI string is NULL:
+   "(null) (null)..." dialogs, then an access violation at 0x426E86).
+   It also opens the pictures in C2Win95\DATA from data\ (data\parts_N.lbm = the Toolbox
+   art, sprintf'd at 0x408114 with no CD fallback; data\forum.lbm, rating.lbm, empire2.lbm,
+   ...).  Without them the Toolbox is a black panel with no icons and nothing to click.
+   make_install.ps1 copies C2Win95\DATA\*.LBM / *.PAL into data\.
+
+4. "Continue in more than 256 colours?" prompt on every launch.  CAESAR2.EXE patch
+   (patches\patch_exe.py): the MessageBoxA call at 0x41E7F3 is replaced with
+   "add esp,16; push 6; pop eax" so the game behaves as if Yes was clicked.
+
+5. Game far too fast.  data\c2_start.dat holds the Speed menu's tables: milliseconds
+   between simulation steps (first 10 lines, 100% .. 10%) and between scroll steps
+   (next 10).  The shipped 100% value is 0 ms = "as fast as the CPU can", which on a
+   modern PC runs a game year in ~0.3 s (and 100% is the default).  A game month is
+   ~215 steps and the game's clock moves in 15.6 ms ticks, so seconds per month
+   = 215 x (delay rounded up to a multiple of 15.625 ms).  tools\tune_speed.py writes:
+     speed     100%  90%   80%   70%   60%   50%   40%   30%   20%   10%
+     ms          15   30    45    60    90   125   170   230   320   460
+     s/month    3.4  6.7  10.1  13.4  20.2  26.9  37.0  50.4  70.6 100.8  (measured 3.4 and 26.9)
+   Scroll: 100% 0 -> 30 ms, the rest close to the original.  To retune, edit the file or run
+   python -I tools\tune_speed.py Game\data\C2_START.DAT --game 15,30,...  (10 values),
+   then restart the game; it reads the file at startup.
+
+Known/expected on a modern PC:
+- Optional: right-click
+  CAESAR2.EXE > Properties > Compatibility > "Reduced color mode: 8-bit (256)"
+  for true palette mode (needed if palette-cycling effects such as water look static).
+- In-game Help uses WinHelp (.HLP), which Windows 11 no longer includes.
+- Keyboard: W/A/S/D and the arrow keys scroll the city map (hold to keep scrolling), in both
+  CAESAR2.EXE and CAESAR2_WIDE.EXE.  They feed the game's own edge-scroll code (by faking the
+  cursor at the screen edge), so speed, limits and minimap follow exactly as with the mouse.
+  Typing W/A/S/D in text boxes (city name, save name) still works: those dialogs have their
+  own message loop that the hook does not touch.  The game must be the active window.
+- By default the city view is capped at 640x480 (the WinG back buffers are 640x480).
+  CAESAR2_WIDE.EXE (built by patch_exe.py --widescreen; Caesar2HD.exe runs it by default,
+  set "[Game]" / "Wide=0" in Caesar2HD.ini for the standard exe) widens the buffers
+  and the row stride to 1280x1024, rewrites the hard-coded 640/480 sites (~210 immediates,
+  ~3900 unrolled-blitter row offsets, ~140 sprite row skips, the picture decoder via a code
+  cave in an added ".wide" section), and raises the city window limit from 600x476 to
+  1194x1000 (a 1200px city client) and the visible-tile clamps.  The city view is also made
+  borderless and re-laid out whenever the main window is resized or maximized, so it fills
+  everything left of the Toolbox down to the status bar (up to that cap; at 1280x720 and 1024x768 it
+  fills completely, on a larger window the rest is the normal marble background).  The
+  Toolbox is stretched down to the status bar.  The standard exe gets the same re-layout on
+  resize (city stays at its usual size, top-left).  Tested: new game in city-only mode,
+  terrain, scrolling, message/info popups, minimap, intro screens, Forum window, resize to
+  1280x720 / 1024x768 / maximized.  NOT tested: zoom levels, building placement and tooltips,
+  the province map (not reachable in city-only mode), advisors, loading saves, long sessions.
+  Known cosmetic quirk: a thin white line is drawn in the Toolbox at its old bottom edge
+  (it goes away at the next repaint).
+  Fixed later: the picture-decoder cave spread only as many rows as the *compressed* size
+  covered, so well-compressed pictures (the Toolbox art, Forum/Rating screens, the marble
+  background's brown bands) came out half-interleaved; it now uses the decoded size.  And
+  Win+D / Win+M / "Show desktop" minimize the Toolbox window itself, which then stayed a
+  160x28 caption after the game was restored; it is now restored (without taking focus)
+  as soon as the main window is back.  Tested on a new city: Toolbox icons drawn and
+  surviving minimize/restore in both exes; clicking Housing then the map places a house in
+  the standard exe (a real mouse click in the wide exe was not tested).
+  Fixed later still:
+  - Crash (access violation in the tile blitter 0x48D6F2) when a new game started with a
+    full-size city view, e.g. maximized on a 1440p screen: the zoom-0 clamps allowed 70 rows
+    x 15px = 1050 > 1024 buffer rows (and 22 x 60px = 1320 > 1280 columns; zoom 1 46 x 28px).
+    The blitters do no clipping, so the clamps are now 20 cols / 68 rows (1200x1020) at zoom 0
+    and 44 cols at zoom 1, and the city window is capped at a 1200px client to match.
+  - Empire map, Forum, Rating screen, intro logos and the marble background (.pl8 files of
+    640x480 raw pixels) were read contiguously into the 1280-wide back buffer, so they came
+    out interleaved / half height (0x47B220 even read 1280 bytes per row).  The three raw
+    full-screen reads (0x46269C, 0x47B23C, 0x47B277) now go through a cave that spreads the
+    rows to the buffer width, and 0x47B220 reads 640 bytes per file row.
+  Tested: city-only new game with a city view taller than the screen (crashed before, now
+  runs; 1200x1029 client, 20x68 tiles), Forum screen, Empire map at a campaign start.
+  NOT tested: the province map after choosing a province (needs a real mouse click),
+  zoom levels 1 and 2.
+
+6. Ratings screen (Forum > Oracle) in the wrong colours, columns magenta.  Both exes.
+   As soon as any rating is above 0, the screen manager (0x49FB1F, mode 0x0A) runs 0x49EA71,
+   which loads the DOS-era data\rating.pal and applies it, but every picture on that screen
+   (the city, the column sprites in rat_back.pl8) is drawn in rat_back.256 colours.  Patch:
+   the file name at 0x4DE51C now reads rat_back.256.  The first frame was also drawn before
+   the palette was applied (a 1-2 s flash of garbage), and returning to the Forum showed the
+   Forum in the Ratings colours for ~2 s: two small cave routines (ratings_enter, forum_return)
+   put the right palette on screen first (0x49FB29, 0x4A02E5, 0x4A03A2).  The Forum itself
+   correctly uses data\forum.lbm + data\forum.pal (leave those alone).
+   Tested in both exes with ratings 30/50/6/80: Ratings correct from the first frame, back to
+   the Forum correct, Ratings again correct.
+
+7. Modern display layer, c2hd.dll (source tools\hd\c2hd.c, build tools\hd\build_c2hd.py;
+   settings in c2hd.ini).  Both exes load it right before they read the screen size (cave
+   routine c2hd_early, called from 0x41EF1A); without the DLL nothing changes.
+   - Modern resolution (virtual screen).  The game is given a smaller "logical" screen: the
+     desktop divided by Scale (auto: the largest quarter step that still leaves 1280x720 for
+     CAESAR2_WIDE.EXE / 800x600 for CAESAR2.EXE; capped at 1366x1000 for the wide exe, whose
+     buffers are 1280x1024).  Every coordinate the game sees is logical: GetSystemMetrics,
+     GetDeviceCaps, window/client rectangles, SetWindowPos/CreateWindowEx, cursor position,
+     mouse/size/move/min-max messages (each game window is subclassed at creation, dialogs get
+     a thunk), popup menus.  The game keeps drawing 8-bit pictures at logical size; every
+     WinGBitBlt to a window is enlarged into 32-bit colour with a sharp-bilinear filter
+     (crisp pixels, no uneven columns at 1.5x; Filter=smooth|nearest in c2hd.ini).  PatBlt,
+     FillRect and text drawn straight onto windows are scaled too.  Windows' own parts (menu
+     bar, status bar, title bars, dialog controls and fonts) are not enlarged, so they stay
+     sharp.  Scale=1 turns the layer off (then the Forum alone is enlarged by a whole factor
+     as before).  The exe manifests declare DPI awareness, so on a display scaled above 100%
+     Windows does not blur the game a second time.
+   - The Toolbox art is 162x418 but the wide exe stretches the Toolbox window to the status
+     bar; the space below the art (black before) is now an empty carved panel in the Toolbox's
+     marble colours, following the palette (grey while the Forum is open).
+   - Forum screens are drawn enlarged in 32-bit colour: the game still draws its 620x380
+     8-bit picture, the DLL converts with the game's colour table and enlarges it with the
+     same factor as everything else.
+   - Modern backgrounds: on the Ratings screen every pixel that still shows the original
+     picture (data\rating.lbm) comes from backgrounds\ratings_Background.jpg instead (copied
+     from HD\Backgrounds by make_install.ps1), cropped to fit and scaled straight from its
+     native size in full colour.  Columns, panels and text are the game's own on top.
+   - Window frames: rounded corners and Roman red title bars with gold text (Theme= in
+     c2hd.ini: imperial / dark / off); dialogs use Segoe UI instead of MS Sans Serif, and the
+     CAESAR2*.EXE.manifest files switch them to themed Windows controls.
+   To get the 1995 look back, delete c2hd.dll and the two .manifest files.  c2hd.log in the
+   game folder records what the DLL did.
+   Tested (scratch copy, both exes): Forum at 2x, Ratings with the new background through the
+   column animation, back to the Forum, Rome dialog, Game Options and New Game Options dialogs.
+   Virtual screen, tested on 1920x1080 (scratch copy): wide exe at 1.5x - city view, Toolbox
+   (city and province layouts), status bar, Forum, clicks on Forum buttons landing right
+   (Empire map / Scribe / Personal / Oracle), Ratings with the HD background, campaign start
+   (province pick on the Empire map, naming the city, game starts), resizing the main window;
+   standard exe at 1.75x - campaign start, dual city + province windows, Province map,
+   Scribe, Ratings; Scale=1 (layer off) still as before.  NOT tested: real mouse input
+   (clicks were posted messages), 2560x1440 / 4K / ultrawide screens, display scaling above
+   100%, zoom levels, loading saves, long sessions.
+
+8. Campaign start went back to Game Options after naming the city (both exes, also in the
+   original).  0x46342E (pick a province, name the city) ends its success path with
+   "call 0x40C527" and no return value, so eax still holds SendMessageA(WM_SETTEXT)'s TRUE,
+   which its caller (0x495846) reads as "cancelled".  The city-only branch of the same
+   function already does "call 40C527 ; xor eax,eax".  Patch: the call at 0x4638C8 goes to a
+   cave routine (campaign_ok) that makes the call and returns 0.  Tested: campaign ->
+   Cisalpine Gaul -> named city -> the game starts, in both exes (with c2hd.dll at 1x and with
+   the virtual screen).
+
+9. Water overlay on the city view (c2hd.dll, both exes, any Scale).  Press O in the city view
+   to turn it on or off.  Every tile gets a translucent colour, with buildings, people and
+   the cursor still shown and the game fully playable underneath:
+     blue    Water Supply  (houses here can draw water: fountains, or the river's primitive supply)
+     teal    Pipe Access   (within a reservoir's pipes: fountains and baths can be built)
+     purple  Both
+     red     a house with neither (it cannot grow)
+   Aqueducts, reservoirs and water itself stay untinted; a key is drawn at the top left of
+   the city view.  The colours come straight from the city map each time the view is
+   copied to the screen (cell byte +0x0D, the same bits the game's own Water report reads in
+   0x47D5C5), so they follow building, zoom, rotation and scrolling.  The tile under each
+   screen pixel is found from the game's view globals (pm_x/pm_y 0x52C244/0x52C24C, view
+   origin 0x52C1AC/0x52C294, tile size 0x52C128/0x54B6F8, pseudo_map 0x55B3E0).  Not drawn
+   on the province or battle maps, or while the game's own report overlay is held.
+   c2hd.ini: [Overlay] Key=O (another letter or digit; empty = no key), Water=1 to start with
+   it on.  Cost: about 1.5 ms extra per full-screen copy at 1620x1024.
+   The game's own Water report (Toolbox report list + press and hold the legend) still works
+   as before; it hides buildings while the mouse button is held.
+   Tested (scratch copy, a saved city with a reservoir and fountains): wide exe at 2x and at
+   Scale=1, standard exe at 2x; tile edges line up at zoom levels 0 and 1 and after rotating;
+   off on the province map, back on returning to the city.  NOT tested: zoom level 2, a
+   battle, real keyboard input (the key was a posted message).
+
+10. Loading a saved game said "Can't find Caesar II CD-ROM" (both exes).  While the Load
+   dialog is open, Windows sets the current directory to the folder being browsed (SAVE\;
+   the game's OFN_NOCHANGEDIR flag is ignored by the Open dialog), and the game's timer keeps
+   running its CD test, which opens .\cd.dat.  c2hd.dll now retries a relative file read that
+   fails outside the game folder from the game folder, and puts the current directory back
+   after the dialog.  Also: the game copies the chosen file name into an 80-byte stack buffer
+   (0x462A74 load, 0x462AF2 save), so a path of 80 characters or more crashed it; such a name
+   is now passed relative to the game folder (or as its 8.3 short name), and if neither fits a
+   message says so instead of crashing.  Tested: loading a save from a scratch copy whose
+   SAVE path is 88 characters long.
+
+11. Promotion, victory, defeat and battle videos drawn small in a corner of a blank box (both
+   exes, any Scale other than 1).  These videos play in their own popup window (0x51B504),
+   which the display layer enlarges, but SMACKW32's SmackBufferBlit drew each frame onto it
+   at the video's own size.  c2hd.dll now hooks SmackBufferBlit (IAT 0x56E798, SMACKW32
+   ordinal 1): Smacker draws into a memory bitmap of the window's logical size and the frame
+   area is stretched (HALFTONE) onto the real window.  The pillar backdrop behind the
+   promotion dialog is the game's own (tile_main_window), not part of the bug.
+   Tested (scratch copy, 2x): promote.smk played through the game's own player (0x47C7E8)
+   from a test-only build (build_c2hd.py -DC2HD_TEST -> c2hd_test.dll, F11 key; never
+   installed); the video fills its window, plays to the end, and the city view comes back.
+   NOT tested: the startup intro and the battle videos (same window and hook).
+
+12. Instruction manual (HTML5) and exported game art.
+   Manual\index.html - open it in any browser (works offline, light and dark mode, phone width).
+   Eight chapters: Playing, City, Economy and labour, Province, Military, Career and the Emperor,
+   and a Building catalogue.  The rules, costs and tables come from the reconstructed source
+   (CaesarGit\src) and the game's data files; pictures are the game's own art.
+   Edit the chapter text in Manual\src\*.html, then rebuild (adds the menu, contents and footer,
+   and checks every link and picture):   python -I tools\build_manual.py
+   AssetExport\ holds every PL8 sprite set and LBM screen exported as PNG with its palette
+   (python -I tools\export_manual_assets.py Game AssetExport); tools\make_manual_images.py
+   copies the pictures the manual uses into Manual\img.
+   Not checked in play: the F1/F3 keys, the battle numbers and the province difficulty list,
+   which were read from the code only.  In this edition the A and D keys scroll the map, so
+   Accelerate time (A) and next danger flag (Ctrl+D) are reached from the menu/Toolbox instead.
+
+13. Building reach while placing, and Help inside the game (c2hd.dll, both exes).
+   Coverage: while a Toolbox building is being placed and the mouse is over the city view,
+   the tiles it would reach are shaded on the map, with a key at the top left:
+     gold   the new building's reach (darker bands = more points for theatres, arenas and
+            circuses; real water / pipe access for a reservoir)
+     blue   the same reach of the buildings of that kind already standing
+     red    hatching where the new building would hold houses back (prefecture, barracks,
+            market, business, tower)
+   Press V to hide or show it.  The reach follows the game's own rule (evolver.c flag_range):
+   the footprint widened by the radius on every side; hospitals and libraries serve the whole
+   city and show the forums' tax cover instead.  The placing state is read from 0x550FD4 (item),
+   0x5510A8 (footprint) and 0x52C15C/0x52C1A0 (pointer cell); the standing reach from the city
+   map.  c2hd.ini: [Overlay] Coverage=0 turns it off, CoverKey=V picks the key.
+   Help: the Query window's Help, Tips and History buttons called WinHelp, which Windows 11
+   does not have, so they did nothing.  They now open a panel beside the game with tabs:
+     Manual    the building's entry from Manual\ (picture, cost, size, jobs, reach, and the
+               house levels that need it; for a house, what every level needs)
+     Help, Tips, History   the game's own text from C2Win95\DATA\C2.HLP
+   with a link that opens the full manual in the browser.  Esc closes it, the wheel and
+   PgUp/PgDn scroll, Tab changes tab.  The text is read from c2info.txt, which make_install.ps1
+   writes with  python -I tools\hd\make_info.py <C2.HLP> Manual <game>\c2info.txt.  Four
+   help pages the game asks for are missing from C2.HLP (Odeum, Colosseum, Circus Maximus,
+   Libraries); the panel shows the matching general topic.  c2hd.ini: [Help] Panel=0 hands
+   the buttons back to WinHelp.
+   Tested (scratch copy, wide exe at 2x, a saved city): all 25 placeable kinds with their
+   keys, standing coverage, hatching and V; Help/Tips/History from the Query window for a
+   prefecture, a theatre and a house, all four tabs and scrolling.  The placing pointer was
+   moved with posted messages from a test-only build (F9 cycles the items; never installed).
+   NOT tested: real mouse movement over the city (the test build skips the "mouse over the
+   city view" check), the standard exe, zoom levels other than the default, and clicking the
+   manual link (it opens the default browser).
+
+14. The map kept scrolling while placing a building when the game window was on a monitor to the
+   left of (or above) the primary one.  The game's edge scrolling (0x463ABE) compares
+   GetCursorPos with 4 and its screen size as if it filled the primary screen, and every point
+   on such a monitor is negative.  c2hd.dll now gives the game the cursor relative to the
+   monitor its window is on, stretched to the game's screen, and the centre of that screen
+   while the cursor is on another monitor (so leaving the game's monitor never scrolls).
+   On the primary monitor nothing changes.  Tested (scratch copy on the left monitor, cursor
+   on the primary one): no drift while placing.  NOT tested: edge scrolling with the real mouse
+   at the edges of the left monitor.
+
+15. Forum > Treasurer: profit and loss by month (c2hd.dll, [Treasury] Chart=1).  The game keeps
+   money figures only per year, so c2hd.dll records each month as it ends (it wraps the one call
+   into the calendar code, 0x4800A5 -> 0x480175): the treasury, the money spent that month
+   (building and running costs and theft, exact; the tribute goes into December) and the taxes
+   earned (1/12 of the year's tax bill as it stands; taxes only reach the treasury at the end of
+   the year, so the treasury line can fall while a month shows a small profit).  Under the
+   Treasurer's accounts a chart shows the last 24 months: treasury line on top, profit (green)
+   or loss (red) bars below; pointing at a month shows its figures.  The months are kept beside
+   each saved game as SAVE\<name>.trend (written when the game saves, read when it loads; the
+   year-end lastyear.sav gets one too).  A save made before this has no months: the chart fills
+   in from then on.  Tested (scratch copy): months recorded over three game years, the chart
+   and pointing at a month, File > Save writing its .trend beside the save, lastyear.sav
+   history reloaded and carried on, loading a save without a .trend starts a fresh chart.
+   NOT tested: pointing with the real mouse, the standard exe.
+
+16. The Treasurer in the imperial style (c2hd.dll + tools\hd\imperial.cpp, GDI+; [Style]
+   Treasurer=imperial, classic = the game's window with the chart of section 15).  The parts of
+   the look (colours, type, cards, badges, steppers, slider, ring gauge, ledger rows, chart,
+   primary button, temple frame) are described in design\imperial_ui.md with the mock-up in
+   design\reference, so later screens can reuse them.  The dialog loses its Windows frame and
+   becomes a 16:9 panel (80% of the monitor height, [Style] TreasurerSize); its controls stay
+   alive but hidden and the drawn view reads them and the game's variables.  The tax - / +
+   buttons and the sliders send the game's own spin-control messages (WM_VSCROLL, position 2 =
+   up, 0 = down), so the game does the change.  Drag the top of the panel to move it; Exit,
+   the red seal and Esc close it.  Optional pictures in Game\ui\ (treasurer_bg.jpg,
+   treasurer_portrait.png, eagle.png) replace the drawn background, medallion face and
+   pediment ornament; without them the Ratings background and drawn ornaments are used.
+   Tested (scratch copy, posted mouse messages): the panel, pointing at a month, tax + and the
+   industry slider (the estimate followed), Exit and Esc.  NOT tested: the real mouse (hover,
+   dragging the slider, moving the panel), other monitor sizes, the standard exe.
+
+17. All other game dialogs in the imperial style (c2hd.dll; [Style] Dialogs=imperial, classic =
+   the Windows look; DialogScale=150 = size in % of the game's own, shrunk to fit the screen).
+   A generic skin, not one layout per dialog: the Windows frame is replaced by a drawn marble
+   header with the title in gold capitals, laurels and a red seal that closes the dialog (drag
+   the header to move it); the client becomes parchment, the game's etched group boxes become
+   gold-edged cards, its sunken titles become plaques, its framed fields become cream insets,
+   push buttons become red marble pills with gold capitals (buttons without text become gold
+   studs) and spin arrows become red arrow buttons.  The controls are the game's own, enlarged
+   with their fonts, so every click and value works as before; pictures the game draws into a
+   dialog (Scribe charts, Merchant goods icons, region maps) are drawn at the same scale.
+   Merchant: laid out as a ruled table (GOOD | PRODUCTION / SOURCE | IN STORAGE | STATUS /
+   FACILITIES; two columns in the narrow variant) with framed icon tiles and the Exit button in
+   a laurel wreath.  The goods, camel, ship and crate pictures come from Game\art\ui
+   (good_<name>.png, camel.png, ship.png, crate.png) when they are there, else the game's icons.
+   The Treasurer keeps its own panel (section 16); picture screens (Forum, ratings, maps) are
+   not affected.  Tested (scratch copy): Rome, Centurion, Personal, Plebs, Scribe, Merchant,
+   Music, Sound, Movies, End of Year, Game Speed, Scroll Speed, About, Census, Wallpaper, Quit,
+   Annual Summary, New Game Options, the city-name prompt; a spin click, the seal and the
+   header hit test.  NOT tested: the real mouse (hover, dragging), battle and province-start
+   dialogs, other monitor sizes, the standard exe.
+
+18. The city Toolbox in the imperial style (c2hd.dll; [Style] Toolbox=imperial, classic = the
+   game's own green Toolbox).  The same buttons in the same order on a marble-and-porphyry
+   CONSTRUCTION panel: a pediment with the eagle over a red marble banner, the report selector
+   and minimap in a gold frame, the treasury on a gold band, framed tiles for the 15 build tools,
+   the three views and the six top buttons, and the relief at the bottom.  Clicks go to the
+   game's own buttons, so every tool, list and report works as before.  HD pictures are read
+   from Game\art\ui (cut from the HD UI sheets in AssetExport\hd): the header pieces
+   (hdr_pediment, hdr_banner, hdr_cap_left/right, hdr_banner_mid, btn_close_wreath, arrow_down)
+   and the icons (civic, citizens, terrain, inspect, clear_land, housing, road, demolish, water,
+   military, commerce, health, help, entertainment, religion, education, tree, flag_*, rotate_*).
+   A picture for one tile only can go in Game\art\toolbox\<tile>.png; the relief in
+   Game\art\relief.png.  A missing file falls back to the game's own sprite (built into the
+   dll; tools\hd\make_tb_art.py regenerates it).  Zoom In / Zoom Out use the inspect / demolish
+   pictures until there are zoom icons.  Tested (scratch copy, posted clicks): every build tile,
+   the report list, zoom, rotate, flags, views, the close button and the Window menu.  NOT
+   tested: the real mouse (hover, tooltips), Go to Forum (did not open with posted clicks in
+   either style), other monitor sizes, the standard exe.
+   Fixed 2026-12-10: choosing from a tile's list (Security, Industry, Sanitation, ...) was lost
+   now and then.  The list opened over the tile, under the pointer, while the button was still
+   down, so the release picked an item (or none) by itself; lists now open beside the Toolbox at
+   the tile's height (left of it, or right when there is no room).  Tested: Tower, Industry,
+   Hospital and Plaza chosen from their lists.
+   The Treasurer also draws the HD pictures from Game\art\ui when they are there: coin_emperor
+   (treasury), bust_pair (citizens), btn_minus / btn_plus, ledger_* (the account rows),
+   eagle_spqr (pediment), coin_figure (medallion) and btn_close_wreath (every drawn close seal).
+
+19. HD city sprites (c2hd.dll + tools\hd\hdsprites.c; [Style] HDSprites=1, 0 = the game's own
+   sprites; HDArt=hd = the picture folder).  The city's terrain (CITYFIXT), its houses (HOUSES1,
+   all 60 parts of the 32 stages from tent to palace), its public buildings (the rest of HOUSES1,
+   BUILD1A..D, BUILD1F = the circuses with a crowd, shown in some years) and its people (LTLMEN1B)
+   are drawn from the HD pictures in Game\hd\<sheet>\NNN.png (NNN = sprite number; make_install.ps1 copies them from
+   AssetExport\hd) at screen resolution.  Every other city sprite (fire, flags, icons, goods,
+   report overlays, and numbers without an HD picture) is drawn from the game's most detailed
+   original, its dither evened out and enlarged smoothly; the two smaller sprite sets of the
+   zoomed-out views are never shown.  CITYTOP1 has only the gate roofs and aqueduct arches that cover
+   people (49-58); it and an OVERLAY1 folder take more NNN.png files.  The game still draws its
+   8-bit frame as before; c2hd records which sprite went where, in the game's order, and draws the
+   window anew from that.  Also in the grey view behind a message.  HDKeep = CITYFIXT numbers that
+   keep the original although an HD picture exists (default empty), HDKeepPeople, HDKeepHouses = the
+   same for LTLMEN1B and HOUSES1.  HDSmoothEdges=1 (default): neighbouring tiles meet on the true
+   diamond edge instead of the game's 1x staircase.  Without any pictures in HDArt the feature
+   switches itself off.  Design: design\city_hd_sprites.md.  The houses and public buildings were
+   generated with Tripo from the original sprites (AssetExport\hd\gen\houses and gen\buildings: the
+   raw results, the prompts and the tools; in buildings run guides, prompts, gen, register, slice,
+   tops in that order).
+   First version (terrain and people only) tested (scratch copy, PrintWindow captures, HD on / off): zoom 0, 1 and 2 on a developed
+   city, the game's 8-bit frame unchanged with the feature on, HDSprites=0 (nothing hooked),
+   the "Game Paused" banner over the city.  About 2.5 ms per frame to compose at 1580 x 980.
+   The CITYFIXT pictures (14-108, 112-135) were generated to AssetExport\hd\CITYFIXT_spec.md and
+   joined up in test maps (AssetExport\hd\gen\README.md).
+   Public buildings (2026-12-13) tested in a scratch copy: every kind in the Toolbox placed or standing
+   in a city, walls with towers, gates on a road and an aqueduct through the wall, both circuses
+   with and without their crowd at all zooms: 5.2 million building tops matched, none missed.
+   Known: 21 terrain and 30 people numbers have no HD picture yet, and an
+   existing Game\c2hd.ini needs the HDSprites=1 line added and an HDKeep= line
+   emptied (the installer keeps it).  NOT
+   tested: the standard exe, other monitor sizes, battles (not affected: other banks), the real
+   mouse.
+
+20. Smooth zoom of the city (c2hd.dll + tools\hd\zoom.c; [Style] SmoothZoom=1, 0 = the game's three
+   steps; needs HDSprites=1).  The mouse wheel over the city zooms at the pointer; the Toolbox
+   buttons, menu items and keys for zooming glide to the next size.  The closest view is twice as
+   close as the game's, the farthest as far as the game's (the whole map's height).  The game's zoom
+   level is now only internal: c2hd picks the one whose view still covers the window and shows a
+   camera over the frame the game drew, so nothing changes in look when the level changes.  Scroll
+   bars, keys, the overview map, the pointer, placing buildings and the O / V shading follow the
+   camera.  The province and battles keep their own steps.
+   Tested (scratch copy, posted messages, PrintWindow captures, 1621 x 1025 view at Scale 2): wheel
+   in and out over the whole range, the zoom commands, scrolling at seven sizes, the tile outline
+   under the pointer at four sizes, placing a house at the closest size, the water overlay,
+   loading another game, province and back, SmoothZoom=0 (test build; the release build with the
+   zoom commands).  About 1 to 2 ms to compose a frame, 2 to
+   4 ms more when the game has to draw another part of the map during a zoom.
+   Fixed 2026-12-13: the "Game Paused" sign was cut off when zoomed far out; a message opened while
+   paused left the original sprites on screen; the circus crowd vanished when the zoom changed level
+   (the game's 0x495FBA is now called after the sprites are reloaded); the wheel is ignored while
+   another program is in front, because the game draws nothing then.
+   Known: a tile outline is picked a few pixels too low near its lower edge, as in the original.
+   NOT tested: the standard exe, other monitor sizes, map rotation, report overlays, battles.

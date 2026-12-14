@@ -1,0 +1,168 @@
+<!-- title: Career and the Emperor | The four ratings, promotion, ranks, provinces, Imperial favour, tribute, requests, gifts, savings, winning and losing. -->
+<h1>Career and the Emperor</h1>
+<p class="lede">You win by being promoted until you reach the rank of Caesar. Promotion depends on four ratings; your standing with the
+Emperor decides how much tribute you pay and whether you keep your head.</p>
+
+<div class="grid">
+  <figure class="card"><img src="img/art/jcbustbw.png" alt="Bust of Julius Caesar" loading="lazy"><figcaption>Julius Caesar</figcaption></figure>
+  <figure class="card"><img src="img/art/aughood.png" alt="Augustus" loading="lazy"><figcaption>Augustus</figcaption></figure>
+  <figure class="card"><img src="img/art/hadrbust.png" alt="Bust of Hadrian" loading="lazy"><figcaption>Hadrian</figcaption></figure>
+</div>
+
+<h2 id="ratings">The four ratings</h2>
+<figure>
+  <img src="img/screens/ratings.png" alt="The ratings screen" width="640" height="466" loading="lazy">
+  <figcaption>The Oracle shows each rating, the "Need" for your next promotion and the average.</figcaption>
+</figure>
+<p>Every rating runs 0-100 and is also <strong>capped by your population</strong>:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Rating</th><th>Cap</th><th class="num">People needed for 100</th></tr></thead>
+<tbody>
+<tr><td>Empire</td><td>population ÷ 10</td><td class="num">1,000</td></tr>
+<tr><td>Peace</td><td>population ÷ 10</td><td class="num">1,000</td></tr>
+<tr><td>Culture</td><td>population ÷ 30</td><td class="num">3,000</td></tr>
+<tr><td>Prosperity</td><td>population ÷ 40</td><td class="num">4,000</td></tr>
+</tbody></table></div>
+<p>When the cap binds, the advice says the rating is <q>as high as it can be for your city's current size</q> - grow the city.</p>
+
+<h3 id="culture">Culture</h3>
+<p>Three scores averaged: <strong>entertainment</strong>, <strong>religion</strong> and <strong>public services</strong>. Each is points × 100 ÷
+(population ÷ 16 + 2), at most 100. Only working buildings inside a forum's reach count.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Score</th><th>Points</th></tr></thead>
+<tbody>
+<tr><td>Entertainment</td><td>Theatre 5, Odeum 8, Arena 12, Colosseum 16, Circus 20, Circus Maximus 25</td></tr>
+<tr><td>Religion</td><td>Shrine 2, Temple 7, Basilica 12</td></tr>
+<tr><td>Public services</td><td>½ per garden or plaza tile, Grammaticus 4, Rhetor 7, Hospital 10, Library 20</td></tr>
+</tbody></table></div>
+<p>Roughly one point per 16 citizens in each score gives 100. The weakest score is the one the Oracle complains about.</p>
+
+<h3 id="prosperity">Prosperity</h3>
+<ul>
+  <li><strong>Tax per head</strong> - up to 60: the average population tax per citizen per year ÷ 4, in hundredths of a denarius
+    (2.40 Dn per citizen per year gives the full 60).</li>
+  <li><strong>Population</strong> - up to 33: population ÷ 60, counting up to 2,000 people.</li>
+  <li><strong>Profit</strong> - −25 to +25: your running total of yearly surpluses and losses ÷ 200.</li>
+</ul>
+<p>So Prosperity rewards rich houses paying decent tax, and years in profit.</p>
+
+<h3 id="peace">Peace</h3>
+<p>Starts at 0 in each new province and rises by 0.2 a month; invasions and lost battles knock it down, victories raise it. Details in
+<a href="military.html#peace">Military</a>.</p>
+
+<h3 id="empire-rating">Empire</h3>
+<p>(Imperial favour − 80) ÷ 10, plus 15 for each Empire link, 5 for each connected Roman town, and points for province industry.
+Details in <a href="province.html#empire">The Province</a>.</p>
+
+<h2 id="promotion">Promotion</h2>
+<p>Once a month the game checks your ratings. When <strong>every one</strong> of the four is at least its <em>Need</em> and the
+<strong>average</strong> reaches its own target, the promotion screen appears. The targets rise with each province you complete:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Skill</th><th>Each rating needs (province 1, 2, 3, …)</th><th>Average needs</th></tr></thead>
+<tbody>
+<tr><td>Novice (5 promotions)</td><td>15, 20, 25, 30, 35</td><td>25, 30, 35, 40, 45</td></tr>
+<tr><td>Easy (7)</td><td>15, 20, 25, 30, 35, 40, 45</td><td>25, 30, 35, 40, 45, 50, 55</td></tr>
+<tr><td>Normal (10)</td><td>20, 25, 30 … 65 (steps of 5)</td><td>30, 35, 40 … 70, 74</td></tr>
+<tr><td>Hard (15)</td><td>20, 25 … 65, 70, 74, 78, 80, 81</td><td>30, 35 … 70, 74, 78, 80, 82, 84, 85</td></tr>
+<tr><td>Impossible (20)</td><td>25, 30 … 70, 74, 76, 78, 80, 81 … 86</td><td>35, 40 … 75, 78, 80, 82 … 90</td></tr>
+</tbody></table></div>
+<figure class="float-right card"><img src="img/screens/empire.png" alt="The Empire map" width="640" height="450" loading="lazy" style="max-width:320px"><figcaption>The Empire map</figcaption></figure>
+<p>The promotion screen offers:</p>
+<ul>
+  <li><strong>Take this Promotion</strong> - you rise in rank, leave the province and choose a new one bordering your territory.</li>
+  <li><strong>Review in 10 Years</strong> / <strong>Review in 25 Years</strong> - stay and build; no new offer for that long.</li>
+</ul>
+<p>Your savings and Imperial favour go with you; the city treasury does not - each province starts with a fresh treasury, slightly
+smaller for each province you have completed.</p>
+<div class="clear"></div>
+
+<h3 id="ranks">Ranks</h3>
+<p>Citizen → Decurion → Apparitor → Magistrate → Quaestor → Procurator → Aedile → Praetor → Proconsul → Consul → <strong>Caesar</strong>.
+On Novice each promotion moves you up two ranks; on Easy one or two; on Normal one; on Hard and Impossible some promotions move you to a
+new province without a new rank. The Personal screen tells you how many promotions you still need.</p>
+
+<h3 id="winning">Winning and losing</h3>
+<ul>
+  <li><strong>Winning</strong>: reach Caesar. On Novice and Easy you become Emperor at once. On Normal and harder you are asked
+    <q>Continue as Caesar?</q> - <em>No</em> ends the game in victory; <em>Yes</em> lets you go on, with favour fixed at the top, no tribute,
+    no requests, and the outer provinces (Hibernia, Caledonia, the Exterior provinces) open to you.</li>
+  <li><strong>Losing</strong>: 24 months in debt (<a href="economy.html#bankruptcy">see Bankruptcy</a>), or failing the Emperor's final appeal (below).</li>
+</ul>
+
+<h2 id="emperor">The Emperor</h2>
+<h3 id="favour">Imperial favour</h3>
+<p>Favour runs 0-200, starts at 110 and stays with you for the whole game. The Rome screen shows it as a phrase:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Favour</th><th>The Rome screen says</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>He's after your head!</td></tr>
+<tr><td>1-39</td><td>Dangerously bad, sir. / Bleak, very bleak, sir.</td></tr>
+<tr><td>40-79</td><td>He's not happy, sir. / You're out of favor, sir.</td></tr>
+<tr><td>80-119</td><td>It has been better, sir. / He is indifferent to you.</td></tr>
+<tr><td>120-159</td><td>There's interest in you. / He mentions you often.</td></tr>
+<tr><td>160-199</td><td>He's very pleased. / He talks of no one else!</td></tr>
+<tr><td>200</td><td>He regards you as family!</td></tr>
+</tbody></table></div>
+<p>Every year (once you have 50 people) favour drifts by a random amount that leans <strong>down</strong> on harder skill levels - left alone it
+sinks over the years on Normal and above. Gifts and delivering requested goods are how you raise it.</p>
+
+<h3 id="tribute">Annual tribute</h3>
+<p>Paid every January; it starts at 45 Dn. It is reviewed after 3 years and then every 2-5 years: <strong>tribute = (220 − favour) ÷ 2 +
+a surcharge</strong>. The surcharge grows when you make big profits or sit on a large treasury (20,000+), and shrinks after heavy losses or when
+the treasury is nearly empty. The Emperor's letter explains the change.</p>
+
+<h3 id="requests">Requests for goods</h3>
+<ul>
+  <li>Requests start only once your city has reached <strong>2,000 people</strong>, and then come every 20 / 15 / 10 / 5 / 2 years (Novice → Impossible).
+    Never in city-only mode.</li>
+  <li>He asks for a few units of one of your province's goods. You send them from your <a href="province.html#warehouse">warehouses</a> on the Rome screen.</li>
+  <li>Delivering everything: <strong>+20 favour</strong>. Partial deliveries cost favour (−1 to −15) - except that during the first request and the first
+    reminder anything under 75 % has no effect, so you can deliver in instalments. Ignoring the request costs −20 every time the letter comes.</li>
+  <li>Reminders grow angrier each year, ending with <q>Your Insolence outrages me…</q>.</li>
+</ul>
+
+<h3 id="gifts">Gifts</h3>
+<p>From the Rome screen you can send a personal gift out of your <strong>savings</strong> (one at a time; the reply comes 2-3 months later). Its effect
+depends on how it compares with your average previous gift and with the current tribute:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Gift compared with the annual tribute</th><th>less</th><th>equal</th><th>up to 2×</th><th>2×</th><th>3×</th><th>5×</th><th>7×</th><th>10×</th></tr></thead>
+<tbody><tr><td>Score</td><td>−1</td><td>0</td><td>+1</td><td>+2</td><td>+3</td><td>+4</td><td>+5</td><td>+6</td></tr></tbody>
+</table></div>
+<p>Add −1 if the gift is below your average gift, +1 if above. <strong>Favour changes by 10 × the score</strong> - from −20 for a stingy gift up to +70.</p>
+
+<h3 id="final-appeal">The final appeal</h3>
+<p>If you ignore a request to the very last reminder while your favour is 10 or less, you must <q>Send a 'final appeal' to the Emperor</q>. Refuse, or
+send a gift that scores −1 or worse, and the game is over. Any better gift saves you.</p>
+
+<h2 id="savings">Your own money</h2>
+<figure class="float-right card"><img src="img/art/augcameo.png" alt="Cameo of Augustus" loading="lazy"><figcaption></figcaption></figure>
+<ul>
+  <li><strong>Salary</strong>: 0-1,000 Dn a month, set on the Personal screen (starts at 3). It is paid out of the city treasury into your savings - there is
+    no automatic pay rise with rank.</li>
+  <li><strong>Donate</strong> moves savings into the city treasury.</li>
+  <li><strong>Imperial tax</strong>: at the first year-end in each province and then every 4-7 years, if you have 3,000 Dn or more saved, the Emperor takes a share:
+    up to 35 % above 8,000 Dn, 25 % at 5,000-7,999 and 15 % at 3,000-4,999, less for each province you have completed.</li>
+</ul>
+<div class="tip">Savings pay for gifts, and gifts are what keep the Emperor happy. A sensible salary - while the city can afford it - is how you build a gift fund.</div>
+<div class="clear"></div>
+
+<h2 id="provinces">Provinces and their difficulty</h2>
+<p>Each province has a hidden difficulty from 1 to 10 that worsens population growth, unrest and the pleb bill, raises the cost of keeping
+plebs, and lowers how many heavy infantry your wage buys. In city-only mode it follows your skill level instead.</p>
+<div class="table-wrap"><table>
+<thead><tr><th class="num">Difficulty</th><th>Provinces</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>Latium, Campania, Cisalpine Gaul</td></tr>
+<tr><td class="num">2</td><td>Corsica &amp; Sardinia</td></tr>
+<tr><td class="num">3</td><td>Sicilia, Gallia Narbonensis</td></tr>
+<tr><td class="num">4</td><td>Aquitania, Illyricum, Lycia &amp; Pamphylia, Thracia, Pannonia</td></tr>
+<tr><td class="num">5</td><td>Hispania Tarraconensis, Lusitania, Mauretania, Macedonia, Belgica, Cyrenaica, Syria, Caria</td></tr>
+<tr><td class="num">6</td><td>Baetica, Gallia Lugdunensis, Creta, Africa Proconsularis, Bithynia &amp; Pontus, Dacia, Germania Superior, Mesopotamia</td></tr>
+<tr><td class="num">7</td><td>Carthage, Achaea, Aegyptus, Judea, Britannia, Cappadocia, Germania Inferior, Cyprus, Armenia</td></tr>
+<tr><td class="num">8</td><td>Germania Exterior, Pannonia Exterior</td></tr>
+<tr><td class="num">9</td><td>Hibernia, Noricum Exterior, Dacia Exterior</td></tr>
+<tr><td class="num">10</td><td>Caledonia, Asia Exterior, Armenia Exterior</td></tr>
+</tbody></table></div>
+<p class="source">This table is read from the game's data; how the game looks it up was inferred, so treat individual values with some care.</p>
+<p>On Normal, Hard and Impossible a rival governor, <em>Pompous Maximus</em>, also conquers neighbouring provinces for Rome now and then
+(<q>The Empire Expands!</q>).</p>

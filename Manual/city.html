@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The City - Caesar II Manual</title>
+<meta name="description" content="Land value, the 32 house levels, what each level needs, water, services, entertainment, temples and dangers.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="img/illus/forum.png">
+</head>
+<body>
+<header class="topbar"><div class="inner">
+<a class="brand" href="index.html">CAESAR II<small>Manual</small></a>
+<nav aria-label="Chapters"><a href="index.html">Home</a><a href="playing.html">Playing</a><a href="city.html" aria-current="page">City</a><a href="economy.html">Economy</a><a href="province.html">Province</a><a href="military.html">Military</a><a href="career.html">Career</a><a href="buildings.html">Buildings</a></nav>
+</div></header>
+<div class="page">
+<aside class="toc"><h2>On this page</h2><ol><li><a href="#growth">How houses grow</a></li><li><a href="#needs">What each level needs</a></li><li><a href="#house-levels">The 32 house levels</a></li><li><a href="#water">Water</a></li><li><a href="#services">Services</a></li><li><a href="#security">Walls and security</a></li><li><a href="#dangers">Dangers</a></li></ol></aside>
+<main>
+<h1>The City</h1>
+<p class="lede">You never build houses directly - you place plots and they grow. This chapter explains exactly what makes
+them grow, from a single hut to a large palace.</p>
+
+<figure>
+  <img src="img/shots/city.png" alt="A city with houses, roads and services" width="1920" height="1080" loading="lazy">
+</figure>
+
+<h2 id="growth">How houses grow</h2>
+<p>Every month the game rebuilds a <strong>land value</strong> for every tile (from −64 to +64) and then moves each house
+<strong>at most one level</strong> up or down:</p>
+<ol class="steps">
+  <li><strong>Land value</strong> is added up from everything nearby: other houses, services, temples, forums, gardens and plazas
+    raise it; rubble lowers it. The population growth meter (<a href="economy.html#growth">see Economy</a>) is added on top.</li>
+  <li><strong>Services cap it.</strong> The game checks a list of requirements in order. The first one a house fails puts a ceiling on
+    its land value, so it cannot grow past that point however attractive the area is.</li>
+  <li><strong>The house moves</strong>: up one level if land value is above its "evolve" mark, down one if below its "devolve" mark.</li>
+</ol>
+<p>For levels 9 to 30 the marks are simple: a house of level L grows when land value is above <strong>2L + 2</strong> and shrinks when
+it falls below <strong>2L</strong>. Lower levels have slightly different marks (level 0 grows above 1; level 8 above 18).</p>
+<div class="note">Housing plots cost 5 Dn and always start as a tent (level 0). There is no food or goods requirement: markets only need to
+be in reach.</div>
+
+<h3 id="land-value">What raises land value</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Source</th><th>Land value / radius in tiles</th></tr></thead>
+<tbody>
+<tr><td>Neighbouring houses</td><td>huts −2, small houses −1 to 0, larger houses +1, domus +2 (radius 1); villas +8, palaces +16 (radius 2)</td></tr>
+<tr><td>Shrine / Temple / Basilica</td><td>+5…+8 / +6…+9 / +7…+10, radius 2-4 (rising with the temple's grade)</td></tr>
+<tr><td>Forums</td><td>+2 to +6, radius 2-4</td></tr>
+<tr><td>Fountain (with water)</td><td>+2 / 2</td></tr>
+<tr><td>Baths (with water)</td><td>+3 to +6 / 3</td></tr>
+<tr><td>Theatre, Grammaticus, Prefecture, Barracks</td><td>+3 / 2</td></tr>
+<tr><td>Odeum</td><td>+3 / 4</td></tr>
+<tr><td>Arena, Hospital</td><td>+4 / 3</td></tr>
+<tr><td>Circus, Rhetor, Library</td><td>+4 / 4</td></tr>
+<tr><td>Colosseum</td><td>+4 / 5</td></tr>
+<tr><td>Circus Maximus</td><td>+5 / 6</td></tr>
+<tr><td>Market</td><td>+2 to +5 / 1</td></tr>
+<tr><td>Plaza</td><td>+4 / 1</td></tr>
+<tr><td>Gardens</td><td>+2 / 2</td></tr>
+<tr><td>Gate</td><td>+2 / 1</td></tr>
+<tr><td>Rubble</td><td>−3 / 4 (burning rubble worse) - clear it!</td></tr>
+</tbody></table></div>
+<p>Some of these also <em>hold houses back</em> when they are too close (see the next table): businesses, barracks, walls, gates,
+prefectures and markets.</p>
+
+<h2 id="needs">What each level needs</h2>
+<p>Requirements add up: once needed, always needed. This is the order the game checks them in - and the same advice the Query panel's
+<em>General</em> tab gives.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>To reach level</th><th>New requirement</th></tr></thead>
+<tbody>
+<tr><td>2 Three Huts</td><td>Any water nearby: a well, river or lake</td></tr>
+<tr><td>4 Large Communal Hut</td><td>Forum cover</td></tr>
+<tr><td>6 Simple House</td><td>No business right next to it</td></tr>
+<tr><td>7 Small House</td><td>Market access</td></tr>
+<tr><td>8 Average House</td><td>Real water (a fountain or reservoir); no business within 4 tiles</td></tr>
+<tr><td>9 Improved House</td><td>Baths</td></tr>
+<tr><td>10 Large House</td><td>Entertainment 1+</td></tr>
+<tr><td>12 Primitive Insula</td><td>No barracks within 3 tiles; some security (inside walls, or prefecture patrol)</td></tr>
+<tr><td>13 Simple Insula</td><td>No business within 2; entertainment 2+; no wall, tower or gate within 2</td></tr>
+<tr><td>14 Small Insula</td><td>Entertainment 3+</td></tr>
+<tr><td>15 Average Insula</td><td>No gate within 2; hospital cover 20 %+</td></tr>
+<tr><td>16 Improved Insula</td><td>Entertainment 4+</td></tr>
+<tr><td>17 Large Insula</td><td>Grammaticus; no prefecture within 2</td></tr>
+<tr><td>18 Grand Insula</td><td>Hospital cover 40 %+</td></tr>
+<tr><td>19 Imperial Insula</td><td>Entertainment 5+</td></tr>
+<tr><td>20 Simple Domus</td><td>No market within 2 tiles</td></tr>
+<tr><td>21 Small Domus</td><td>Full security: inside walls <em>and</em> prefecture patrol</td></tr>
+<tr><td>22 Average Domus</td><td>Hospital 60 %+; entertainment 6+</td></tr>
+<tr><td>23 Improved Domus</td><td>Rhetor; library cover 20 %+</td></tr>
+<tr><td>24 Large Domus</td><td>Entertainment 7+</td></tr>
+<tr><td>25 Grand Domus</td><td>Library 40 %+</td></tr>
+<tr><td>26 Simple Villa</td><td>Hospital 80 %+</td></tr>
+<tr><td>27 Small Villa</td><td>Library 60 %+</td></tr>
+<tr><td>28 Improved Villa</td><td>Entertainment 8+</td></tr>
+<tr><td>29 Grand Villa</td><td>Hospital 100 %; library 80 %+</td></tr>
+<tr><td>30 Small Palace</td><td>Entertainment 9 (the maximum)</td></tr>
+<tr><td>31 Large Palace</td><td>Library 100 %</td></tr>
+</tbody></table></div>
+<ul>
+  <li><strong>Entertainment</strong> is three scores of 0-3 added together: theatre/odeum, arena/colosseum and circus/circus maximus.
+    A building gives 3 close by, 2 further out and 1 at the edge of its reach (<a href="#entertainment">see below</a>).</li>
+  <li><strong>Hospital cover</strong> = 1,000 people per working hospital; <strong>library cover</strong> = 1,200 people per working library,
+    as a percentage of the population. Both need a road beside them that is inside a forum's reach, or they stand "mothballed".</li>
+  <li>A house that loses a service usually drops one level a month until its land value fits again.</li>
+</ul>
+
+<h2 id="house-levels">The 32 house levels</h2>
+<p>Population counts the people in your houses; the tax value is what the house contributes to population tax
+(<a href="economy.html#taxes">see Taxes</a>) when it is inside a forum's reach. Levels 0-25 take one tile, villas 2 × 2 and palaces 3 × 3.
+When a house needs more room it absorbs empty land, gardens or smaller houses next to it; if there is no room it stays where it is.</p>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>#</th><th>Name</th><th class="num">People</th><th class="num">Tax value</th></tr></thead>
+<tbody>
+<tr><td><img src="img/houses/00_one_hut.png" alt="" class="pixel" loading="lazy"></td><td>0</td><td>One Hut</td><td class="num">2</td><td class="num">1</td></tr>
+<tr><td><img src="img/houses/01_two_huts.png" alt="" class="pixel" loading="lazy"></td><td>1</td><td>Two Huts</td><td class="num">4</td><td class="num">2</td></tr>
+<tr><td><img src="img/houses/02_three_huts.png" alt="" class="pixel" loading="lazy"></td><td>2</td><td>Three Huts</td><td class="num">6</td><td class="num">3</td></tr>
+<tr><td><img src="img/houses/03_communal_huts.png" alt="" class="pixel" loading="lazy"></td><td>3</td><td>Communal Huts</td><td class="num">8</td><td class="num">4</td></tr>
+<tr><td><img src="img/houses/04_large_communal_hut.png" alt="" class="pixel" loading="lazy"></td><td>4</td><td>Large Communal Hut</td><td class="num">10</td><td class="num">5</td></tr>
+<tr><td><img src="img/houses/05_primitive_house.png" alt="" class="pixel" loading="lazy"></td><td>5</td><td>Primitive House</td><td class="num">12</td><td class="num">6</td></tr>
+<tr><td><img src="img/houses/06_simple_house.png" alt="" class="pixel" loading="lazy"></td><td>6</td><td>Simple House</td><td class="num">6</td><td class="num">8</td></tr>
+<tr><td><img src="img/houses/07_small_house.png" alt="" class="pixel" loading="lazy"></td><td>7</td><td>Small House</td><td class="num">7</td><td class="num">10</td></tr>
+<tr><td><img src="img/houses/08_average_house.png" alt="" class="pixel" loading="lazy"></td><td>8</td><td>Average House</td><td class="num">8</td><td class="num">12</td></tr>
+<tr><td><img src="img/houses/09_improved_house.png" alt="" class="pixel" loading="lazy"></td><td>9</td><td>Improved House</td><td class="num">9</td><td class="num">14</td></tr>
+<tr><td><img src="img/houses/10_large_house.png" alt="" class="pixel" loading="lazy"></td><td>10</td><td>Large House</td><td class="num">12</td><td class="num">17</td></tr>
+<tr><td><img src="img/houses/11_grand_house.png" alt="" class="pixel" loading="lazy"></td><td>11</td><td>Grand House</td><td class="num">16</td><td class="num">20</td></tr>
+<tr><td><img src="img/houses/12_primitive_insula.png" alt="" class="pixel" loading="lazy"></td><td>12</td><td>Primitive Insula</td><td class="num">20</td><td class="num">24</td></tr>
+<tr><td><img src="img/houses/13_simple_insula.png" alt="" class="pixel" loading="lazy"></td><td>13</td><td>Simple Insula</td><td class="num">24</td><td class="num">28</td></tr>
+<tr><td><img src="img/houses/14_small_insula.png" alt="" class="pixel" loading="lazy"></td><td>14</td><td>Small Insula</td><td class="num">28</td><td class="num">32</td></tr>
+<tr><td><img src="img/houses/15_average_insula.png" alt="" class="pixel" loading="lazy"></td><td>15</td><td>Average Insula</td><td class="num">32</td><td class="num">37</td></tr>
+<tr><td><img src="img/houses/16_improved_insula.png" alt="" class="pixel" loading="lazy"></td><td>16</td><td>Improved Insula</td><td class="num">36</td><td class="num">42</td></tr>
+<tr><td><img src="img/houses/17_large_insula.png" alt="" class="pixel" loading="lazy"></td><td>17</td><td>Large Insula</td><td class="num">42</td><td class="num">47</td></tr>
+<tr><td><img src="img/houses/18_grand_insula.png" alt="" class="pixel" loading="lazy"></td><td>18</td><td>Grand Insula</td><td class="num">48</td><td class="num">52</td></tr>
+<tr><td><img src="img/houses/19_imperial_insula.png" alt="" class="pixel" loading="lazy"></td><td>19</td><td>Imperial Insula</td><td class="num">54</td><td class="num">58</td></tr>
+<tr><td><img src="img/houses/20_simple_domus.png" alt="" class="pixel" loading="lazy"></td><td>20</td><td>Simple Domus</td><td class="num">20</td><td class="num">64</td></tr>
+<tr><td><img src="img/houses/21_small_domus.png" alt="" class="pixel" loading="lazy"></td><td>21</td><td>Small Domus</td><td class="num">25</td><td class="num">70</td></tr>
+<tr><td><img src="img/houses/22_average_domus.png" alt="" class="pixel" loading="lazy"></td><td>22</td><td>Average Domus</td><td class="num">30</td><td class="num">77</td></tr>
+<tr><td><img src="img/houses/23_improved_domus.png" alt="" class="pixel" loading="lazy"></td><td>23</td><td>Improved Domus</td><td class="num">35</td><td class="num">84</td></tr>
+<tr><td><img src="img/houses/24_large_domus.png" alt="" class="pixel" loading="lazy"></td><td>24</td><td>Large Domus</td><td class="num">40</td><td class="num">92</td></tr>
+<tr><td><img src="img/houses/25_grand_domus.png" alt="" class="pixel" loading="lazy"></td><td>25</td><td>Grand Domus</td><td class="num">45</td><td class="num">100</td></tr>
+<tr><td><img src="img/houses/26_simple_villa.png" alt="" class="pixel" loading="lazy"></td><td>26</td><td>Simple Villa</td><td class="num">100</td><td class="num">400</td></tr>
+<tr><td><img src="img/houses/27_small_villa.png" alt="" class="pixel" loading="lazy"></td><td>27</td><td>Small Villa</td><td class="num">120</td><td class="num">420</td></tr>
+<tr><td><img src="img/houses/28_improved_villa.png" alt="" class="pixel" loading="lazy"></td><td>28</td><td>Improved Villa</td><td class="num">150</td><td class="num">450</td></tr>
+<tr><td><img src="img/houses/29_grand_villa.png" alt="" class="pixel" loading="lazy"></td><td>29</td><td>Grand Villa</td><td class="num">200</td><td class="num">500</td></tr>
+<tr><td><img src="img/houses/30_small_palace.png" alt="" class="pixel" loading="lazy"></td><td>30</td><td>Small Palace</td><td class="num">300</td><td class="num">1,200</td></tr>
+<tr><td><img src="img/houses/31_large_palace.png" alt="" class="pixel" loading="lazy"></td><td>31</td><td>Large Palace</td><td class="num">500</td><td class="num">1,400</td></tr>
+</tbody></table></div>
+<div class="note">The dips are real: a Simple House holds fewer people than a Primitive House, and a Domus fewer than a late Insula. They
+pay more tax, though, and villas and palaces dwarf everything below them.</div>
+
+<h2 id="water">Water</h2>
+<div class="grid">
+  <figure class="card"><img src="img/illus/well.png" alt="Well" width="182" height="132" class="pixel"><figcaption><strong>Well</strong> 20 Dn - simple water within 2 tiles</figcaption></figure>
+  <figure class="card"><img src="img/illus/reservoir.png" alt="Reservoir" width="182" height="132" class="pixel"><figcaption><strong>Reservoir</strong> 50 Dn</figcaption></figure>
+  <figure class="card"><img src="img/illus/aqueduct.png" alt="Aqueduct" width="182" height="132" class="pixel"><figcaption><strong>Aqueduct</strong> 40 Dn a tile</figcaption></figure>
+  <figure class="card"><img src="img/illus/fountain.png" alt="Fountain" width="182" height="132" class="pixel"><figcaption><strong>Fountain</strong> 15 Dn - real water within 6 tiles</figcaption></figure>
+</div>
+<ul>
+  <li><strong>Simple water</strong> - wells (2 tiles) and rivers or lakes (3 tiles) - is enough up to level 7.</li>
+  <li><strong>Real water</strong> starts at a <strong>reservoir touching a river</strong>. Aqueducts carry it on to further reservoirs, losing
+    pressure at each one (3, 2, 1, then dry). A reservoir gives real water within 3/2/1 tiles by pressure and lets fountains and baths work within
+    6/5/4 tiles.</li>
+  <li><strong>Fountains</strong> and <strong>baths</strong> must sit inside a reservoir's reach. Each needs 2 plebs on <em>City Water</em>; if that duty is
+    short they only run part of the time.</li>
+  <li>Aqueducts can cross walls and straight roads.</li>
+</ul>
+<div class="tip">Press <kbd>O</kbd> on the city map (this edition) for the water overlay: blue water supply, teal pipe access, purple both, and red for
+houses with neither.</div>
+
+<h2 id="services">Services</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Building</th><th class="num">Cost</th><th>Size</th><th>Reach / effect</th></tr></thead>
+<tbody>
+<tr><td>Forum: Aventine / Janiculan / Palatine</td><td class="num">100 / 400 / 1,500</td><td>2×2 / 3×3 / 4×4</td><td>Tax cover 3 / 4 / 5 tiles; Janiculan at 400 people, Palatine at 1,800</td></tr>
+<tr><td>Market</td><td class="num">40</td><td>2×2</td><td>Market access within 3 tiles</td></tr>
+<tr><td>Prefecture</td><td class="num">100</td><td>1×1</td><td>Patrol cover 3 tiles; vigiles fight fires, rioters and barbarians; needs road</td></tr>
+<tr><td>Barracks</td><td class="num">400</td><td>3×3</td><td>Centurions patrol and fight; nearby housing is held back; needs road</td></tr>
+<tr><td>Baths</td><td class="num">30</td><td>2×2</td><td>Bath cover 5-8 tiles by grade; needs a reservoir's reach</td></tr>
+<tr><td>Hospital</td><td class="num">500</td><td>3×3</td><td>Covers 1,000 people, city-wide</td></tr>
+<tr><td>Grammaticus</td><td class="num">250</td><td>2×2</td><td>Education within 6 tiles</td></tr>
+<tr><td>Rhetor</td><td class="num">500</td><td>3×3</td><td>Education within 8 tiles</td></tr>
+<tr><td>Library</td><td class="num">1,000</td><td>3×3</td><td>Covers 1,200 people, city-wide; at 1,200 people</td></tr>
+<tr><td>Gardens / Plaza</td><td class="num">3 / 12</td><td>per tile</td><td>Land value; plazas grow statues where land value is high</td></tr>
+</tbody></table></div>
+
+<h3 id="entertainment">Entertainment</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Building</th><th class="num">Cost</th><th>Size</th><th>Gives 3 / 2 / 1 within</th><th>Available</th></tr></thead>
+<tbody>
+<tr><td>Theatre</td><td class="num">300</td><td>2×2</td><td>5 / 7 / 9 tiles</td><td>always</td></tr>
+<tr><td>Odeum</td><td class="num">500</td><td>2×2</td><td>7 / 9 / 11</td><td>800 people</td></tr>
+<tr><td>Arena</td><td class="num">700</td><td>3×3</td><td>5 / 7 / 9</td><td>always</td></tr>
+<tr><td>Colosseum</td><td class="num">1,000</td><td>3×3</td><td>7 / 9 / 11</td><td>2,400 people</td></tr>
+<tr><td>Circus</td><td class="num">1,500</td><td>two 3×3</td><td>6 / 8 / 10</td><td>always</td></tr>
+<tr><td>Circus Maximus</td><td class="num">2,500</td><td>two 4×4</td><td>8 / 10 / 12</td><td>4,800 people</td></tr>
+</tbody></table></div>
+<p>A house takes the best score from each of the three families, so a theatre, an arena and a circus all close by give the maximum of 9.</p>
+
+<h3 id="temples">Temples</h3>
+<p>Shrines (80 Dn, 1×1), temples (200 Dn, 2×2) and basilicas (600 Dn, 3×3) raise land value strongly, count towards the Culture rating and
+guard the treasury against robbery (<a href="economy.html#robbery">see Robbery</a>). They also grow through four grades as land value
+passes 16, 32 and 48 and the city grows:</p>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>Grade up at population</th></tr></thead>
+<tbody>
+<tr><td>Shrine</td><td>500 / 2,000 / 5,000</td></tr>
+<tr><td>Temple</td><td>1,000 / 4,000 / 10,000</td></tr>
+<tr><td>Basilica</td><td>1,500 / 6,000 / 15,000</td></tr>
+</tbody></table></div>
+
+<h2 id="security">Walls and security</h2>
+<p>City walls (20 Dn a tile) and towers (75 Dn) enclose the city; a tower placed on a road becomes a gate. Being inside the walls counts as
+one kind of security and prefecture patrol as the other - level 12 houses need one, level 21 both. But walls, towers and gates
+within 2 tiles hold back houses from level 13 up, so leave a gap between the wall and your best housing. Barbarians who reach the city
+chew through walls; towers stop them.</p>
+
+<h2 id="dangers">Dangers</h2>
+<ul>
+  <li><strong>Fire</strong> breaks out when Fire Prevention plebs are short and spreads to neighbouring houses and buildings (not to walls,
+    towers, water buildings or baths). Prefecture vigiles put fires out.</li>
+  <li><strong>Disease</strong>: every few months each house's health is reworked - real water and baths improve it, no water worsens it, and
+    hospitals help. When at least 4 houses are at the worst health, a plague can strike and spreads, destroying infected houses.</li>
+  <li><strong>Riots</strong>, <strong>robbery</strong> and <strong>neglect</strong> (broken roads, collapsed walls): see
+    <a href="economy.html#events">Random events</a>.</li>
+  <li><strong>Rubble</strong> left after any disaster lowers land value around it until you clear it (1 Dn a tile).</li>
+</ul>
+<footer>Caesar II (Impressions Games, 1995), Windows CD version 1.01.  This manual describes the game's
+rules as found in its program code; numbers are the game's own.  Pictures are taken from the game's
+data files.  Chapter: The City.</footer>
+</main>
+</div>
+</body>
+</html>

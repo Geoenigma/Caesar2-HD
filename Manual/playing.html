@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playing the Game - Caesar II Manual</title>
+<meta name="description" content="Starting a game, the windows and Toolbox, the Forum departments, reports, messages, menus and keys.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="img/illus/forum.png">
+</head>
+<body>
+<header class="topbar"><div class="inner">
+<a class="brand" href="index.html">CAESAR II<small>Manual</small></a>
+<nav aria-label="Chapters"><a href="index.html">Home</a><a href="playing.html" aria-current="page">Playing</a><a href="city.html">City</a><a href="economy.html">Economy</a><a href="province.html">Province</a><a href="military.html">Military</a><a href="career.html">Career</a><a href="buildings.html">Buildings</a></nav>
+</div></header>
+<div class="page">
+<aside class="toc"><h2>On this page</h2><ol><li><a href="#start">Starting a game</a></li><li><a href="#windows">The windows</a></li><li><a href="#toolbox">The Toolbox</a></li><li><a href="#reports">Map reports and Query</a></li><li><a href="#forum">The Forum</a></li><li><a href="#messages">Messages</a></li><li><a href="#menus">Menus</a></li><li><a href="#keys">Keys</a></li></ol></aside>
+<main>
+<h1>Playing the Game</h1>
+<p class="lede">How to start, what each window and button does, and where to find information.</p>
+
+<h2 id="start">Starting a game</h2>
+<p>After the logos and intro movie the <strong>Game Options</strong> window offers: <em>Start a New Game</em>,
+<em>Load a Previously Saved Game</em>, <em>Run the Caesar II Tutorial</em> and <em>Exit the Game</em>.</p>
+<h3 id="new-game">New Game Options</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Skill level</th><th>Description in game</th><th class="num">Starting treasury</th><th class="num">Less per province completed</th><th class="num">Promotions to win</th></tr></thead>
+<tbody>
+<tr><td>Novice</td><td>A basic introduction to Caesar II</td><td class="num">20,000</td><td class="num">2,000</td><td class="num">5</td></tr>
+<tr><td>Easy</td><td>A simpler challenge</td><td class="num">15,000</td><td class="num">500</td><td class="num">7</td></tr>
+<tr><td>Normal</td><td>Our suggested level of difficulty</td><td class="num">12,000</td><td class="num">250</td><td class="num">10</td></tr>
+<tr><td>Hard</td><td>More challenging for the experienced designer</td><td class="num">7,000</td><td class="num">150</td><td class="num">15</td></tr>
+<tr><td>Impossible!</td><td>A suicide-pact with city deterioration!</td><td class="num">5,000</td><td class="num">100</td><td class="num">20</td></tr>
+</tbody></table></div>
+<ul>
+  <li><strong>Campaign?</strong> <em>YES - City, Province, Empire</em> gives the full game. <em>NO - City-only Mode</em>
+    has only the city map: no province, no army, no Emperor's requests and no promotion; only the Prosperity and Culture
+    ratings matter.</li>
+  <li><strong>Your Name</strong> is required. Then <em>Start this Game</em>.</li>
+  <li>In a campaign the Empire map appears: click a highlighted province, read its history and answer
+    <q>Govern this Province?</q>, then name your city. You start in 300 BC as a <em>Citizen</em>.</li>
+</ul>
+
+<h3 id="saving">Saving and loading</h3>
+<ul>
+  <li><strong>File ▸ Save</strong> and <strong>File ▸ Load</strong> use normal Windows file boxes; saves are
+    <code>.SAV</code> files in <code>Game\SAVE</code>. Keep names to 8 characters if you want them to work in the DOS version.</li>
+  <li><strong>Options ▸ End of Year ▸ Auto-Save</strong> writes <code>SAVE\lastyear.sav</code> every January.</li>
+  <li><strong>File ▸ Quit</strong> offers Exit, Save and Exit, or Cancel.</li>
+  <li>Saving, loading and most options do nothing during the tutorial.</li>
+</ul>
+
+<h2 id="windows">The windows</h2>
+<figure>
+  <img src="img/shots/city.png" alt="The city map with the Toolbox on the right and the status bar below" width="1920" height="1080" loading="lazy">
+  <figcaption>The city map. The Toolbox is on the right; the status bar along the bottom shows the date, treasury,
+  population and hints (or "Cost: N Dn" while you place something).</figcaption>
+</figure>
+<p>The Windows version uses separate windows: the <strong>City Map</strong> (80 × 80 tiles), the <strong>Province Map</strong>
+(60 × 60 tiles, campaign only), the <strong>Toolbox</strong> and a status bar. The <em>Window</em> menu shows or arranges them.
+Battles open their own view.</p>
+
+<h3 id="moving">Moving around</h3>
+<ul>
+  <li><strong>Scroll</strong> by pushing the pointer against a window edge (speed: Speed ▸ Scroll Speed), by clicking the
+    minimap, or - in this edition - with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> / arrow keys on the city map.</li>
+  <li><strong>Zoom</strong>: three levels, with the Toolbox Zoom In / Zoom Out buttons or <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>, <kbd>+</kbd> <kbd>-</kbd>.</li>
+  <li><strong>Rotate</strong> a quarter turn either way with the Toolbox buttons or <kbd>&lt;</kbd> <kbd>&gt;</kbd>.</li>
+  <li><strong>Pause</strong> with <kbd>P</kbd>; <strong>Accelerate time</strong> from the Speed menu (any key or click returns to normal). The original
+    <kbd>A</kbd> shortcut is taken by WASD scrolling in this edition.</li>
+</ul>
+
+<h2 id="toolbox">The Toolbox</h2>
+<p>From top to bottom: the <strong>map report</strong> selector and its legend button (<b>?</b>), the <strong>minimap</strong>, a
+row of buttons (rotate ×2, <em>Set a Flag</em>, jump to <em>City</em>, <em>Province</em> and <em>Danger</em> flags), the three
+wide buttons <strong>Go to City / Go to Forum / Go to Province</strong>, and the build icons.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>City icons</th><th>Contains</th></tr></thead>
+<tbody>
+<tr><td>Clear Area</td><td>Demolish (1 Dn a tile)</td></tr>
+<tr><td>Housing</td><td>Housing plots (tents, 5 Dn) - houses then grow by themselves</td></tr>
+<tr><td>Roads</td><td>Road (5 Dn a tile)</td></tr>
+<tr><td>Forums</td><td>Aventine (small), Janiculan (medium), Palatine (large)</td></tr>
+<tr><td>Water</td><td>Reservoir, Aqueduct, Well, Fountain</td></tr>
+<tr><td>Security</td><td>Wall, Tower, Barracks, Praefecture</td></tr>
+<tr><td>Industry</td><td>Market, and one business for each good your province supplies</td></tr>
+<tr><td>Sanitation</td><td>Baths, Hospital</td></tr>
+<tr><td>Entertainment</td><td>Theater, Odeum, Arena, Coliseum, Circus, Circus Maximus</td></tr>
+<tr><td>Worship</td><td>Shrine, Temple, Basilica</td></tr>
+<tr><td>Education</td><td>Grammaticus, Rhetor, Library</td></tr>
+<tr><td>Amenities</td><td>Gardens, Plaza</td></tr>
+<tr><td>Query</td><td>Query mode: left-clicks show information</td></tr>
+</tbody></table></div>
+<p>On the province map the icons are Clear Area, Roads, Security (wall, cohort fort), Trading Post, Industry
+(farm, mine, quarry, warehouse, work camp, shipyard), Port, Order Cohort and Query. Prices for everything are in the
+<a href="buildings.html">Building catalogue</a>.</p>
+<ul>
+  <li>Click an icon, pick an item from its pop-up list, then click the map. Roads, walls, aqueducts, clearing, gardens and
+    plazas are <strong>dragged</strong>.</li>
+  <li><strong>Right-click</strong> cancels the current tool. Right-clicking a Toolbox icon opens its help.</li>
+  <li>Some buildings unlock when your city's <em>highest ever</em> population passes a mark: Janiculan forum 400,
+    Odeum 800, Library 1,200, Palatine forum 1,800, Coliseum 2,400, Circus Maximus 4,800. A "New Structure Available"
+    message announces each.</li>
+</ul>
+<div class="warn">If fewer than 20 plebs are on construction work you get <q>Insufficient Plebs</q> and cannot build
+anything (<a href="economy.html#plebs">see Plebs</a>).</div>
+
+<h3 id="flags">Flags</h3>
+<p><em>Set a Flag</em> lets you click tiles to place or remove a flag (up to 20 city and 20 province flags). The flag buttons
+jump to the next flag of that kind. <strong>Danger flags</strong> are placed automatically by messages about a place, such as a fire.</p>
+
+<h2 id="reports">Map reports and Query</h2>
+<p>Choose a report at the top of the Toolbox: the minimap shows it, and holding the <b>?</b> legend button shows it on the main
+map with a key.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Report</th><th>Shows</th></tr></thead>
+<tbody>
+<tr><td>Geography</td><td>No overlay - the city in detail</td></tr>
+<tr><td>Land Value</td><td>Low / medium / high property values</td></tr>
+<tr><td>Water</td><td>Water supply, pipe access, or both</td></tr>
+<tr><td>Security</td><td>External and internal security cover</td></tr>
+<tr><td>Unrest</td><td>Areas of crime, prone to rioting</td></tr>
+<tr><td>Tax Coverage</td><td>Areas covered by a forum (only these pay tax)</td></tr>
+<tr><td>Entertainment</td><td>Access to entertainment</td></tr>
+<tr><td>Education</td><td>Grammaticus, rhetor, or both</td></tr>
+<tr><td>Illness</td><td>Poor health, prone to disease</td></tr>
+<tr><td>Markets</td><td>Areas covered by markets</td></tr>
+</tbody></table></div>
+<p><strong>Query</strong>: right-click (or <kbd>Shift</kbd>+click, or use Query mode) on anything. For a house the panel has
+three tabs: <em>General</em> (in plain words, why it will or will not grow), <em>People</em> (what the walkers nearby say) and
+<em>Detailed</em> (water, forum, security, market, education, entertainment, baths, hospital and library cover, road access,
+nuisances nearby, and the growth rates). On the province map it explains towns, camps, warehouses and industries.</p>
+
+<h2 id="forum">The Forum</h2>
+<figure>
+  <img src="img/shots/forum.png" alt="The Forum with its department buttons" width="1244" height="786" loading="lazy">
+  <figcaption>The Forum (Go to Forum, <kbd>F</kbd> or <kbd>F2</kbd>). Each label opens a department; right-click or EXIT leaves.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+<thead><tr><th>Department</th><th>What you do there</th><th>Details</th></tr></thead>
+<tbody>
+<tr><td>Treasurer</td><td>Set Population and Industry tax (0-25 %); last year's accounts and this year's estimate</td><td><a href="economy.html#taxes">Taxes</a></td></tr>
+<tr><td>Personal</td><td>Your rank, savings and salary; donate to the city</td><td><a href="career.html#savings">Savings</a></td></tr>
+<tr><td>Scribe</td><td>Graphs of population, funds and taxes over past years</td><td></td></tr>
+<tr><td>Rome</td><td>Imperial favour, tribute, the Emperor's request; send a gift</td><td><a href="career.html#emperor">The Emperor</a></td></tr>
+<tr><td>Centurion</td><td>Army wages, conscription, cohorts, mercenaries (campaign)</td><td><a href="military.html#legion">The Legion</a></td></tr>
+<tr><td>Merchant</td><td>Each good: production, storage, factories supplied</td><td><a href="economy.html#industry">Industry</a></td></tr>
+<tr><td>Plebs</td><td>Welfare bill and where the plebs work</td><td><a href="economy.html#plebs">Plebs</a></td></tr>
+<tr><td>Oracle</td><td>Your four ratings and what you need for promotion</td><td><a href="career.html#ratings">Ratings</a></td></tr>
+<tr><td>Empire Map</td><td>The Empire, provinces conquered and available (campaign)</td><td></td></tr>
+<tr><td>Help</td><td>The help topic for the Forum (WinHelp - not on Windows 11)</td><td></td></tr>
+</tbody></table></div>
+<p>Window ▸ <strong>Census</strong> (<kbd>C</kbd>) shows population and employment at a glance. Every January the
+<strong>Annual Summary</strong> compares population, treasury and both taxes with last year (switch it off under Options ▸ End of Year).</p>
+
+<h2 id="messages">Messages</h2>
+<p>Events pop up as a panel with a short animation. If the event has a place, <em>Go to Area?</em> scrolls there and a danger
+flag marks it. Animations play only when Options ▸ Animations is on.</p>
+<div class="grid">
+  <figure class="card"><img src="img/events/congrat.png" alt="" width="320" height="152"><figcaption>Congratulations - milestones and new buildings</figcaption></figure>
+  <figure class="card"><img src="img/events/fire.png" alt="" width="320" height="152"><figcaption>Fire Alert!</figcaption></figure>
+  <figure class="card"><img src="img/events/sick.png" alt="" width="320" height="152"><figcaption>Disease!</figcaption></figure>
+  <figure class="card"><img src="img/events/rioters.png" alt="" width="320" height="152"><figcaption>Rioting!</figcaption></figure>
+  <figure class="card"><img src="img/events/robbery.png" alt="" width="320" height="152"><figcaption>Attempted Robbery / Stolen!</figcaption></figure>
+  <figure class="card"><img src="img/events/warning.png" alt="" width="320" height="152"><figcaption>Warnings - no money, too many cohorts, city attacked</figcaption></figure>
+  <figure class="card"><img src="img/events/armywarn.png" alt="" width="320" height="152"><figcaption>Raiders, uprisings, invasions, walls attacked</figcaption></figure>
+  <figure class="card"><img src="img/events/message.png" alt="" width="320" height="152"><figcaption>Letters from the Emperor</figcaption></figure>
+</div>
+<p>Population milestones are announced at 200, 500, 1,000, 2,000, 5,000, 10,000, 20,000, 30,000 and 40,000.</p>
+
+<h2 id="menus">Menus</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Menu</th><th>Items</th></tr></thead>
+<tbody>
+<tr><td>File</td><td>New Game, Load, Save, Quit</td></tr>
+<tr><td>Options</td><td>Music, Sound (sounds, ambient, speech, volume, channels), Animations, End of Year (Annual Summary, Auto-Save)</td></tr>
+<tr><td>Speed</td><td>Game Speed, Scroll Speed (steps of 10 %), Pause, Accelerate time</td></tr>
+<tr><td>Help</td><td>Hints and Tips, Game Help, History, Icons, About</td></tr>
+<tr><td>Window</td><td>Show City Map, Show Province Map, Go to Forum, Census, Show Tool(box), Show Tooltip, Window Mode, Arrange Windows, Background Window Preferences</td></tr>
+</tbody></table></div>
+
+<h2 id="keys">Keys</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Key</th><th>Action</th></tr></thead>
+<tbody>
+<tr><td><kbd>F</kbd> or <kbd>F2</kbd></td><td>Go to the Forum</td></tr>
+<tr><td><kbd>F1</kbd> / <kbd>F3</kbd></td><td>City map / Province map (as in the DOS version; not confirmed in the Windows code)</td></tr>
+<tr><td><kbd>F4</kbd> / <kbd>F5</kbd></td><td>Load / Save</td></tr>
+<tr><td><kbd>P</kbd></td><td>Pause</td></tr>
+<tr><td><kbd>A</kbd></td><td>Accelerate time in the original game. In this edition <kbd>A</kbd> scrolls left instead - use Speed ▸ Accelerate time</td></tr>
+<tr><td><kbd>C</kbd></td><td>Census</td></tr>
+<tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Closest / middle / farthest zoom</td></tr>
+<tr><td><kbd>+</kbd> <kbd>=</kbd> / <kbd>-</kbd></td><td>Zoom in / out</td></tr>
+<tr><td><kbd>&lt;</kbd> <kbd>&gt;</kbd></td><td>Rotate the map</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Flag mode</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>F1</kbd> / <kbd>Ctrl</kbd>+<kbd>F3</kbd> / <kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Next city / province / danger flag (in this edition <kbd>D</kbd> is taken by scrolling, so use the Toolbox Danger Flag button)</td></tr>
+<tr><td><kbd>Enter</kbd>, <kbd>Y</kbd> / <kbd>N</kbd></td><td>Accept; answer Yes / No</td></tr>
+<tr><td><kbd>O</kbd></td><td>Water overlay on the city map (this edition)</td></tr>
+<tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, arrows</td><td>Scroll the city map (this edition)</td></tr>
+</tbody></table></div>
+<footer>Caesar II (Impressions Games, 1995), Windows CD version 1.01.  This manual describes the game's
+rules as found in its program code; numbers are the game's own.  Pictures are taken from the game's
+data files.  Chapter: Playing the Game.</footer>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Military - Caesar II Manual</title>
+<meta name="description" content="Forts and cohorts, recruitment, mercenaries, enemies and when they come, walls, battles and Pax Romana.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="img/illus/forum.png">
+</head>
+<body>
+<header class="topbar"><div class="inner">
+<a class="brand" href="index.html">CAESAR II<small>Manual</small></a>
+<nav aria-label="Chapters"><a href="index.html">Home</a><a href="playing.html">Playing</a><a href="city.html">City</a><a href="economy.html">Economy</a><a href="province.html">Province</a><a href="military.html" aria-current="page">Military</a><a href="career.html">Career</a><a href="buildings.html">Buildings</a></nav>
+</div></header>
+<div class="page">
+<aside class="toc"><h2>On this page</h2><ol><li><a href="#legion">The Legion</a></li><li><a href="#recruits">Troops and recruitment</a></li><li><a href="#enemies">Enemies</a></li><li><a href="#province-war">War on the province map</a></li><li><a href="#battles">Battles</a></li><li><a href="#peace">Pax Romana and the Peace rating</a></li><li><a href="#city-defence">Defending the city</a></li></ol></aside>
+<main>
+<h1>Military</h1>
+<p class="lede">The army lives on the province map. Forts raise cohorts, the Centurion pays and recruits them, and they meet rebels,
+raiders and invaders before those reach your city. Everything here applies to the campaign only - city-only mode has no army and no enemies.</p>
+
+<div class="grid">
+  <figure class="card"><img src="img/illus/fort.png" alt="Fort" width="182" height="132" class="pixel"><figcaption>Cohort Fort - 500 Dn</figcaption></figure>
+  <figure class="card"><img src="img/art/fortsket.png" alt="Sketch of a Roman fort" loading="lazy"><figcaption>A Roman fort</figcaption></figure>
+</div>
+
+<h2 id="legion">The Legion</h2>
+<ul>
+  <li>Your whole army is the <strong>Legion</strong>, split into <strong>cohorts</strong>. Each <strong>Cohort Fort</strong> (500 Dn, province map)
+    creates one cohort. The maximum is <strong>10</strong> (<q>Too many Cohorts!</q>). With no fort there is no legion at all.</li>
+  <li>A cohort's <strong>readiness</strong> comes from its size: under 100 men <em>Unfit</em>, 100-249 <em>Poor</em>, 250-499 <em>Acceptable</em>,
+    500-999 <em>High</em>, 1,000+ <em>Excellent</em>. Unfit cohorts cannot be given orders or fight on their own.</li>
+  <li><strong>Morale</strong> runs Very Low, Poor, Reasonable, Good, Excellent. New cohorts start Reasonable; each victory raises it, a defeat drops it to the bottom.</li>
+  <li>Enemy armies cannot enter a fort. Reinforcements only reach cohorts that are in, or have recently been in, their fort - send cohorts home to refill.</li>
+</ul>
+<figure>
+  <img src="img/shots/dept_centurion.png" alt="The Centurion department" width="521" height="261" loading="lazy">
+  <figcaption>The Centurion: wages, conscription, the cohort report and auxiliaries for hire.</figcaption>
+</figure>
+
+<h2 id="recruits">Troops and recruitment</h2>
+<p>Every month the Centurion recruits towards a <em>ceiling</em> for each troop type, but only a few men at a time - a large legion takes years.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Troops</th><th>Where they come from</th><th>Ceiling</th><th class="num">Added per month (all cohorts)</th></tr></thead>
+<tbody>
+<tr><td><strong>Heavy Infantry</strong></td><td>paid with the Army Wage</td><td>wage × (21 − province difficulty)</td><td class="num">20</td></tr>
+<tr><td><strong>Light Infantry</strong></td><td>conscripted citizens</td><td>population × conscription %</td><td class="num">40</td></tr>
+<tr><td><strong>Slingers</strong></td><td>plebs on Army Duty</td><td>Army Duty plebs</td><td class="num">80</td></tr>
+<tr><td><strong>Auxiliaries</strong></td><td>hired mercenaries</td><td>as many as you hire</td><td class="num">at once</td></tr>
+</tbody></table></div>
+<ul>
+  <li><strong>Army Wage</strong>: 0-1,000 Dn a month in steps of 5 (starts at 0). The wage is the whole monthly cost - there is no per-man charge.
+    Example: 100 Dn on a difficulty-5 province allows 1,600 heavy infantry.</li>
+  <li><strong>Conscription</strong>: 0-50 % (starts at 2 %). It counts as employment (good for growth) but adds to city unrest each month:
+    up to 5 % it is harmless, 10 % adds +3, 20 % +11, 30 % +28, 50 % +99 - high conscription causes <a href="economy.html#riots">riots</a>.</li>
+  <li><strong>Slingers</strong> killed in battle are lost from your plebs for good.</li>
+  <li>If a ceiling drops, the surplus is discharged.</li>
+  <li>The <em>Demobilize</em> button cycles a cohort through Normal → Minor → Major → Demobilized, which sets its share of new recruits
+    (Major gets the most, Minor the least, Demobilized none).</li>
+</ul>
+
+<h3 id="auxiliaries">Hired auxiliaries</h3>
+<p>From Hispania Tarraconensis onwards most provinces offer up to <strong>400</strong> mercenaries, hired in groups of 50 for
+<strong>20 Dn a month per 50</strong>. They join at once, but every one killed is gone from that province's pool for good. Who you get
+depends on the province - for example Gauls (swordsmen) in Illyricum and Macedonia, Mauri bowmen in Britannia, Armenian horse archers
+(the only cavalry you can field) in Pannonia and the Germanias.</p>
+
+<h2 id="enemies">Enemies</h2>
+<div class="grid">
+  <figure class="card"><img src="img/events/armywarn.png" alt="" width="320" height="152"><figcaption>An army warning</figcaption></figure>
+  <figure class="card"><img src="img/illus/tribe.png" alt="Tribe" width="182" height="132" class="pixel"><figcaption>A barbarian village</figcaption></figure>
+</div>
+<p>Each month the game may start one of four threats, tried in this order:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Threat</th><th>Message</th><th>Size (× the people's base force)</th><th>Goes for</th><th class="num">Peace lost when it starts</th></tr></thead>
+<tbody>
+<tr><td>Revolt</td><td>Local Uprising!</td><td>× village level (1-4)</td><td>your city</td><td class="num">0.6</td></tr>
+<tr><td>Raiders</td><td>Raiders Sighted!</td><td>× 3</td><td>your province buildings first, then the city</td><td class="num">1.2</td></tr>
+<tr><td>Barbarian horde</td><td>Barbarian Invasion!</td><td>× 6</td><td>your city</td><td class="num">1.8</td></tr>
+<tr><td>War</td><td>Enemy Invades!</td><td>× 8</td><td>your city</td><td class="num">2.4</td></tr>
+</tbody></table></div>
+<p>A people's base force is 60-110 men (for example Gauls 110, Greeks 100, Britons 90, Huns 60), so a horde is roughly 360-660 men and a war
+480-880. Attackers are the people of the neighbouring province they come from - over the sea if that border is a sea route.
+<strong>Wars</strong> only come from the four great rivals - <strong>Carthage, Achaea, Aegyptus and Armenia</strong> - while they are unconquered,
+and only to provinces bordering them.</p>
+
+<h3 id="when">When they come</h3>
+<p>Each threat waits a "honeymoon" after you arrive in a province, then has a small chance each month, and cannot repeat for a while:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Skill</th><th>First possible (years in province): revolt / raiders / horde / war</th><th>Chance per month (out of 128)</th><th>Months before it can repeat</th></tr></thead>
+<tbody>
+<tr><td>Novice</td><td>10 / 16 / 24 / 35</td><td>5 / 8 / 3 / 3</td><td>50 / 60 / 80 / 90</td></tr>
+<tr><td>Easy</td><td>8 / 14 / 20 / 30</td><td>15 / 10 / 5 / 5</td><td>50 / 60 / 80 / 85</td></tr>
+<tr><td>Normal</td><td>6 / 12 / 18 / 25</td><td>20 / 15 / 10 / 10</td><td>45 / 55 / 75 / 80</td></tr>
+<tr><td>Hard</td><td>5 / 10 / 14 / 20</td><td>20 / 15 / 10 / 10</td><td>40 / 50 / 70 / 75</td></tr>
+<tr><td>Impossible</td><td>4 / 8 / 12 / 18</td><td>25 / 20 / 15 / 15</td><td>30 / 45 / 60 / 70</td></tr>
+</tbody></table></div>
+<div class="tip">On Normal you will usually see revolts first, from year 6. <strong>Conquer the barbarian villages</strong> in your province and
+revolts can no longer start there.</div>
+
+<h3 id="damage">What invaders do</h3>
+<ul>
+  <li>Every province building they walk into is destroyed (<q>Destruction!</q>, −0.6 Peace each). A Roman town they reach becomes a barbarian
+    village again (<q>Town captured!</q>, −1.2).</li>
+  <li>If they reach the city: <q>The City Is Attacked!</q>, <strong>−6.4 Peace</strong>, and 2-9 barbarians (depending on the army's size) appear
+    inside the city, wrecking what they walk on until prefecture vigiles or barracks centurions kill them.</li>
+</ul>
+
+<h2 id="province-war">War on the province map</h2>
+<ul>
+  <li><strong>Order Cohort</strong>: lay a patrol route, send it back to its fort, or tell it to stop. Point it at an enemy army to chase it.</li>
+  <li>A cohort that is not Unfit attacks any enemy army within <strong>8 tiles</strong> by itself.</li>
+  <li>An army and a cohort that meet start a battle.</li>
+  <li>Moving onto a barbarian village asks <q>Attack Village?</q>. Its militia is 150 men per village level (150-600). Win and it becomes a
+    <strong>Roman town</strong>, +1.2 Peace, which also helps the <a href="province.html#settlements">Empire rating</a>.</li>
+</ul>
+<h3 id="walls">Provincial walls</h3>
+<p>Provincial walls (50 Dn a tile) stop enemy armies completely, gates included. A blocked army besieges the wall
+(<q>Walls Attacked!</q>); the larger the army, the sooner it breaks through and clears a 3 × 3 gap (<q>Defenses Breached!</q>). A cohort can
+destroy the besiegers while they dig. Your own cohorts cross walls only on road tiles.</p>
+
+<h2 id="battles">Battles</h2>
+<div class="grid">
+  <figure class="card"><img src="img/events/battwon.png" alt="" width="320" height="152"><figcaption>Victory</figcaption></figure>
+  <figure class="card"><img src="img/events/battlost.png" alt="" width="320" height="152"><figcaption>Defeat</figcaption></figure>
+  <figure class="card"><img src="img/art/elephbat.png" alt="Battle with war elephants" loading="lazy"><figcaption>War elephants</figcaption></figure>
+</div>
+<p><q>A BATTLE! … Will you take charge?</q> lists both armies. <strong>No</strong> lets the computer decide at once; <strong>Yes</strong> opens the
+battlefield in setup mode - position your units, pick formations and press <strong>Stop/Go</strong>.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Control</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td>Move / Target</td><td>Move selected units; give missile troops a target (they also pick the nearest enemy within 5 tiles)</td></tr>
+<tr><td>Line / Column</td><td>Attack bonus while holding formation</td></tr>
+<tr><td>Tortoise</td><td>+2 defence</td></tr>
+<tr><td>Mop up</td><td>Break formation to finish off the enemy</td></tr>
+<tr><td>Fast forward, Main view / Overview, Rotate</td><td>Speed and view</td></tr>
+<tr><td>Retreat</td><td>Keep ½ of your heavy, ⅓ of your light and ¼ of your slingers; lose all auxiliaries. Counts as a defeat.</td></tr>
+<tr><td>Surrender</td><td>Lose the whole cohort. Counts as a defeat.</td></tr>
+<tr><td>Auto-calc</td><td>Let the computer finish the battle from where it stands</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table>
+<thead><tr><th>Troops</th><th class="num">Attack</th><th class="num">Defence</th><th>Troops</th><th class="num">Attack</th><th class="num">Defence</th></tr></thead>
+<tbody>
+<tr><td>Your heavy infantry</td><td class="num">15</td><td class="num">3</td><td>Pikemen</td><td class="num">10</td><td class="num">5</td></tr>
+<tr><td>Your light infantry</td><td class="num">10</td><td class="num">2</td><td>Axemen</td><td class="num">16</td><td class="num">1</td></tr>
+<tr><td>Your slingers</td><td class="num">4</td><td class="num">1</td><td>Heavy cavalry</td><td class="num">16</td><td class="num">5</td></tr>
+<tr><td>Swordsmen</td><td class="num">14</td><td class="num">3</td><td>Light cavalry, horse archers, camels</td><td class="num">14</td><td class="num">4</td></tr>
+<tr><td>Spearsmen</td><td class="num">12</td><td class="num">2</td><td>War elephants</td><td class="num">20</td><td class="num">6</td></tr>
+</tbody></table></div>
+<ul>
+  <li>Units start with morale from their cohort's morale and the odds (outnumbering the enemy 2:1 or more gives a big boost).</li>
+  <li>Units lose morale as casualties mount and when tired, and recover when not in melee. Below 10 a unit <strong>routs</strong>; every other unit of that
+    kind loses heart and the other side gains it.</li>
+  <li>You win unless all your men are gone or your morale reaches zero.</li>
+</ul>
+<h3 id="autocalc">When the computer decides</h3>
+<p>Each side scores its morale, its men (yours: heavy ×5, light ×3, slingers ×2, auxiliaries ×3; theirs: heavy ×4, light ×3, missile ×1, cavalry ×4,
+elephants ×10), the enemy's aggressiveness, and a random amount. The higher score wins; the loser's force is wiped out - including your
+whole cohort if you lose - and the winner loses a share that is smaller the more it outnumbered the other side (5 % at 10:1, 50 % at even odds).</p>
+<h3 id="after">After a battle</h3>
+<p><strong>Victory</strong>: cohort morale +1, the enemy army destroyed, Peace +2.4 (+1.2 for a village). <strong>Defeat</strong>: the cohort goes home with morale and
+readiness at zero, Peace −1.2, and the enemy marches on with whatever it has left.</p>
+
+<h2 id="peace">Pax Romana and the Peace rating</h2>
+<p>The Peace rating is a hidden score that starts at <strong>0 in every new province</strong> and rises by <strong>0.2 a month</strong> (2.4 a year), up to
+100 - and never above your population ÷ 10. Military events move it:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Event</th><th class="num">Peace</th></tr></thead>
+<tbody>
+<tr><td>Every month</td><td class="num">+0.2</td></tr>
+<tr><td>Uprising / raiders / horde / war begins</td><td class="num">−0.6 / −1.2 / −1.8 / −2.4</td></tr>
+<tr><td>Enemies reach the city</td><td class="num">−6.4</td></tr>
+<tr><td>A province building destroyed</td><td class="num">−0.6</td></tr>
+<tr><td>A Roman town captured</td><td class="num">−1.2</td></tr>
+<tr><td>Battle lost</td><td class="num">−1.2</td></tr>
+<tr><td>Enemy army defeated / village conquered</td><td class="num">+2.4 / +1.2</td></tr>
+</tbody></table></div>
+<div class="note">At 0.2 a month, a 15 % Peace mandate takes over six years by time alone - conquering villages and beating invaders gets you
+there faster. See <a href="career.html#ratings">Ratings</a>.</div>
+
+<h2 id="city-defence">Defending the city</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Building</th><th class="num">Cost</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td>Barracks</td><td class="num">400</td><td>Centurions patrol the streets and fight barbarians and rioters. Holds back nearby housing.</td></tr>
+<tr><td>Prefecture</td><td class="num">100</td><td>Vigiles also fight barbarians and rioters (and fires).</td></tr>
+<tr><td>City wall</td><td class="num">20 a tile</td><td>Barbarians break a wall tile after 13 blows.</td></tr>
+<tr><td>Tower</td><td class="num">75</td><td>Cannot be damaged or passed. On a road it becomes a gate.</td></tr>
+</tbody></table></div>
+<p>Cohorts never enter the city - the barracks and prefectures are its only defence.</p>
+<footer>Caesar II (Impressions Games, 1995), Windows CD version 1.01.  This manual describes the game's
+rules as found in its program code; numbers are the game's own.  Pictures are taken from the game's
+data files.  Chapter: Military.</footer>
+</main>
+</div>
+</body>
+</html>

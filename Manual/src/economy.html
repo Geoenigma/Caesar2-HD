@@ -1,0 +1,181 @@
+<!-- title: Economy and Labour | Taxes, costs, accounts, bankruptcy, plebs, employment, city industry and random events. -->
+<h1>Economy and Labour</h1>
+<p class="lede">Where the money comes from, where it goes, who does the work, and what happens when things go wrong.</p>
+
+<h2 id="year">The money year</h2>
+<ul>
+  <li><strong>Building</strong> is paid the moment you place something.</li>
+  <li><strong>Every month</strong> you pay your salary, the pleb welfare bill, army wages and hired auxiliaries.</li>
+  <li><strong>Taxes arrive once a year</strong>, in one lump at the turn of December to January. The annual tribute to Rome is
+    taken at the same moment.</li>
+</ul>
+<p>So the treasury falls all year and jumps in January. The Treasurer shows last year's <strong>Accounts</strong>
+(population tax, industry tax, construction, operating costs, tribute, surplus or loss) and an <strong>Estimate</strong>
+for this year.</p>
+<figure>
+  <img src="img/shots/dept_treasurer.png" alt="The Treasurer department" width="432" height="252" class="x2" loading="lazy">
+  <figcaption>The Treasurer: tax rates with the average bill per taxpayer, and the accounts.</figcaption>
+</figure>
+
+<h2 id="taxes">Taxes</h2>
+<p>Population Tax and Industry Tax are each set from <strong>0 to 25 %</strong> (they start at 5 %). Only buildings inside the
+reach of a <strong>forum</strong> pay - see the Tax Coverage report. A small forum reaches 3 tiles, a medium 4, a large 5.</p>
+<div class="card">
+<p style="margin:0"><strong>Population tax per year ≈ 0.06 × rate % × total house value</strong><br>
+<strong>Industry tax per year ≈ 0.06 × rate % × 70 × total business levels</strong></p>
+</div>
+<p>Every house type has a tax value (a tent 1, a grand insula 52, a large palace 1,400 - full list in
+<a href="city.html#house-levels">The City</a>). Each business has an output level 0-7. The game samples the total every month and
+pays you the yearly average. Example: one large palace at 5 % pays 420 Dn a year; a business at level 7 pays about 147 Dn.</p>
+
+<h3 id="tax-effects">What the rate does besides money</h3>
+<p>Each month the tax rates push the city's growth meters and its unrest:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Rate %</th><th class="num">0</th><th class="num">2</th><th class="num">4</th><th class="num">5</th><th class="num">6</th><th class="num">7</th><th class="num">8</th><th class="num">9</th><th class="num">10</th><th class="num">12</th><th class="num">15</th><th class="num">20</th><th class="num">25</th></tr></thead>
+<tbody>
+<tr><td>Growth push (population or industry)</td><td class="num">+10</td><td class="num">+7</td><td class="num">+5</td><td class="num">+4</td><td class="num">+3</td><td class="num">+2</td><td class="num">+1</td><td class="num">0</td><td class="num">−1</td><td class="num">−3</td><td class="num">−6</td><td class="num">−11</td><td class="num">−16</td></tr>
+<tr><td>Unrest push (population tax only)</td><td class="num">−20</td><td class="num">−8</td><td class="num">−4</td><td class="num">−2</td><td class="num">0</td><td class="num">0</td><td class="num">+1</td><td class="num">+2</td><td class="num">+3</td><td class="num">+5</td><td class="num">+8</td><td class="num">+40</td><td class="num">+100</td></tr>
+</tbody></table></div>
+<div class="tip"><strong>Rules of thumb:</strong> up to <strong>8 %</strong> the taxes still help growth; <strong>9 %</strong> is neutral; above that they hold it
+back. Unrest starts rising above <strong>7 %</strong> and explodes past 15 %. Higher tax per citizen does raise the Prosperity rating
+(<a href="career.html#prosperity">see Ratings</a>), so it is a balance.</div>
+
+<h2 id="costs">Running costs</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Cost</th><th>How much</th></tr></thead>
+<tbody>
+<tr><td>Your salary</td><td>0-1,000 Dn a month, set on the Personal screen (starts at 3). Paid from the city treasury into your savings.</td></tr>
+<tr><td>Pleb welfare</td><td>The amount you set on the Plebs screen; starts at 7-10 Dn a month depending on the province.</td></tr>
+<tr><td>Army wages</td><td>0-1,000 Dn a month, set by the Centurion (starts at 0).</td></tr>
+<tr><td>Hired auxiliaries</td><td>20 Dn a month per 50 men.</td></tr>
+<tr><td>Annual tribute</td><td>Paid each January; starts at 45 Dn (<a href="career.html#tribute">see Tribute</a>).</td></tr>
+<tr><td>Stolen money</td><td>Counted as an operating cost (<a href="#robbery">see Robbery</a>).</td></tr>
+</tbody></table></div>
+
+<h2 id="bankruptcy">Debt and bankruptcy</h2>
+<p>There are no loans. The treasury may go below zero:</p>
+<ol class="steps">
+  <li>The first month in the red brings <q>No Denarii!</q> - the Emperor covers you for a while, and a <strong>24-month</strong>
+    countdown starts.</li>
+  <li>With 12 months left comes a <q>Stern Warning</q>.</li>
+  <li>At zero: <strong>game over</strong>, stripped of all rank.</li>
+</ol>
+<p>The countdown is cancelled as soon as the treasury is back above zero at a monthly check, or by any year that ends in profit.</p>
+
+<h2 id="plebs">Plebs: the labour force</h2>
+<figure>
+  <img src="img/shots/dept_plebs.png" alt="The Plebeian Tribune screen" width="431" height="278" loading="lazy">
+  <figcaption>The Plebeian Tribune.</figcaption>
+</figure>
+<p>Plebs are the city's unskilled public labourers - a separate pool from the people living in houses, and they never count
+as employment. Every province starts with 40. You keep them with the monthly <strong>welfare bill</strong> on the Plebs screen
+(it starts at 7 Dn, 8-10 Dn on harder provinces).</p>
+<p class="card"><strong>To hold plebs steady: bill ≈ plebs ÷ (7 − province difficulty ÷ 3).</strong><br>
+Pay more and they multiply (roughly +2 % a month at 110-125 % of that bill, +7 % at 150-200 %, +18 % at 3-5 times it);
+pay less and they die off (−4 % a month at 75-95 %, collapsing below a quarter of it). The screen shows next month's estimate
+and a long-run estimate, so you can tune the bill before committing.</p>
+<p>The screen lists each duty with how many plebs it has and its <em>Need</em>. Plebs fill the duties in this order of priority,
+so when you run short the duties at the bottom lose out first:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>#</th><th>Duty</th><th>Need</th><th>What happens if it is short</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Construction work</td><td>20</td><td>Nothing can be built anywhere (<q>Insufficient Plebs</q>)</td></tr>
+<tr><td>2</td><td>Fire Prevention</td><td>≈ buildings that can burn ÷ 8</td><td>The shortfall % is added to a counter each census; every time it passes 100 a building burns down</td></tr>
+<tr><td>3</td><td>City Roads</td><td>road tiles ÷ 8</td><td>Same counter: a road tile breaks</td></tr>
+<tr><td>4</td><td>City Water</td><td>(fountains + baths) × 2</td><td>Fountains and baths only work part of the time, so houses lose water on and off</td></tr>
+<tr><td>5</td><td>City Walls</td><td>wall tiles ÷ 8</td><td>Same counter: a wall tile collapses</td></tr>
+<tr><td>6</td><td>Provincial Work</td><td>work camps × 30</td><td>Work camps stay empty (<a href="province.html#camp-strength">see Province</a>)</td></tr>
+<tr><td>7</td><td>Army Duty</td><td>as you set</td><td>Fewer slingers in the legion (<a href="military.html#recruits">see Military</a>)</td></tr>
+<tr><td>8</td><td>Idle Plebs</td><td></td><td>Plebs left over</td></tr>
+</tbody></table></div>
+<p>The <em>Need</em> button sets a duty to exactly its need; <em>+</em> takes plebs from Idle first, then from the bottom duties upwards.
+Half-staffed fire prevention means a fire about every second census.</p>
+<p>Provincial Work and Army Duty are locked in city-only mode. If plebs run short when you open the Forum it opens straight on
+the Plebs screen with a warning.</p>
+<div class="clear"></div>
+
+<h2 id="employment">Employment</h2>
+<p class="card"><strong>employment % = jobs × 100 ÷ population + conscription rate</strong> (at most 100 %; a city under 50 people counts as 100 %)</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Building</th><th class="num">Jobs</th><th>Building</th><th class="num">Jobs</th></tr></thead>
+<tbody>
+<tr><td>Forum small / medium / large</td><td class="num">40 / 80 / 120</td><td>Theatre</td><td class="num">25</td></tr>
+<tr><td>Shrine / Temple / Basilica</td><td class="num">10 / 20 / 30</td><td>Odeum</td><td class="num">30</td></tr>
+<tr><td>Baths (only with water)</td><td class="num">20</td><td>Arena</td><td class="num">50</td></tr>
+<tr><td>Prefecture</td><td class="num">25</td><td>Colosseum</td><td class="num">60</td></tr>
+<tr><td>Barracks</td><td class="num">30</td><td>Circus</td><td class="num">80</td></tr>
+<tr><td>Grammaticus</td><td class="num">30</td><td>Circus Maximus</td><td class="num">100</td></tr>
+<tr><td>Rhetor</td><td class="num">80</td><td>Market</td><td class="num">20</td></tr>
+<tr><td>Library (road + forum access)</td><td class="num">60</td><td>Business (any)</td><td class="num">60</td></tr>
+<tr><td>Hospital (road + forum access)</td><td class="num">80</td><td>Houses, roads, walls, water, gardens, province buildings</td><td class="num">0</td></tr>
+</tbody></table></div>
+<p>Employment appears in the Census and on the Treasurer screen. It does not cost or earn money; it pushes the population growth
+meter every month:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Employment</th><th class="num">0%</th><th class="num">10%</th><th class="num">20%</th><th class="num">30%</th><th class="num">40%</th><th class="num">50%</th><th class="num">60%</th><th class="num">70%</th><th class="num">80%</th><th class="num">90%</th><th class="num">100%</th></tr></thead>
+<tbody><tr><td>Growth push per month</td><td class="num">−15</td><td class="num">−10</td><td class="num">−8</td><td class="num">−6</td><td class="num">−5</td><td class="num">−4</td><td class="num">−3</td><td class="num">−2</td><td class="num">−1</td><td class="num">−1</td><td class="num">0</td></tr></tbody>
+</table></div>
+<p>So employment can only hold growth back, never help it - but at low employment it outweighs even a 0 % tax.</p>
+
+<h2 id="growth">Population growth</h2>
+<p>There is no separate immigration. Your population is simply the number of people living in your houses, so the city grows
+when houses grow (<a href="city.html#growth">see The City</a>). The <strong>population growth meter</strong>, shown in a house's
+Detailed query as <em>Extremely bad</em> … <em>Extremely good</em>, adds to the land value around every house and so pushes houses
+up or down. Each month:</p>
+<p class="card"><strong>growth push = tax push + employment push − province difficulty ÷ 3</strong></p>
+<p>The meter is kept between −4 and +4 (a new game starts at +3). Because the push is added every month, the meter drifts to
+the top if the push is positive at all, and to the bottom if it is negative; the size only sets how fast.</p>
+
+<h2 id="industry">City industry</h2>
+<figure>
+  <img src="img/shots/dept_merchant.png" alt="The Merchant department" width="507" height="231" loading="lazy">
+  <figcaption>The Merchant: each good's production, stock and factories supplied.</figcaption>
+</figure>
+<p>Businesses (80 Dn, from the Industry icon) turn one of your province's goods into trade: a bakery for wheat, a winery for grapes,
+iron works for iron, and so on. Each has an <strong>output level 0-7</strong>, drawn as jars, which sets the industry tax it pays.
+The level is worked out each month from:</p>
+<ul>
+  <li>the <strong>industry growth meter</strong> (pushed by the industry tax rate, as above);</li>
+  <li><strong>people per business</strong> of that good: 50 or fewer −3, up to 200 −2, up to 400 −1, up to 600 0, up to 800 +1,
+    up to 1,000 +2, more +3;</li>
+  <li><strong>Empire links</strong>: none caps the level at 4; one gives +1; two or more +2
+    (<a href="province.html#empire">see Province</a>);</li>
+  <li>the <strong>province supply %</strong> of that good, which caps the level (<a href="province.html#to-city">see Province</a>).</li>
+</ul>
+<p>Querying a business tells you what is holding it back: excessive industry tax, competition, no local or export market,
+too few workers, or not enough demand. Markets do not pay tax; they supply houses.</p>
+<div class="clear"></div>
+
+<h2 id="events">Random events</h2>
+<div class="grid">
+  <figure class="card"><img src="img/events/robbery.png" alt="" width="320" height="152"><figcaption>Robbery</figcaption></figure>
+  <figure class="card"><img src="img/events/sick.png" alt="" width="320" height="152"><figcaption>Disease</figcaption></figure>
+  <figure class="card"><img src="img/events/fire.png" alt="" width="320" height="152"><figcaption>Fire</figcaption></figure>
+  <figure class="card"><img src="img/events/rioters.png" alt="" width="320" height="152"><figcaption>Riots</figcaption></figure>
+</div>
+<h3 id="robbery">Robbery</h3>
+<p>Each month there is a chance of robbery that grows with your skill level and with how much money sits in the treasury per
+temple (a shrine counts 1, a temple 3, a basilica 4). With 1,000-2,000 Dn per temple the chance is about 3-5 % a month; with
+over 10,000 Dn per temple, around 15-20 %. Nothing happens while the treasury is below 1,000 Dn or the population below 100.</p>
+<ul>
+  <li><strong>No temples:</strong> the first time is only <q>Attempted Robbery</q>; after that, thieves take
+    <strong>a quarter of the treasury</strong>.</li>
+  <li><strong>With temples:</strong> the loss is a quarter of the treasury times the share of temples <em>not</em> covered by a
+    prefecture patrol (between 10 % and 80 % of that quarter). With every temple covered, a robbery may take nothing at all.</li>
+</ul>
+<div class="tip">Build temples, keep them inside prefecture cover, and don't hoard a huge treasury.</div>
+<h3 id="disease">Disease</h3>
+<p>A plague can strike only when at least 4 houses are at risk of disease (see the Illness report). It then spreads to neighbours until
+cured. Baths and hospitals protect houses.</p>
+<h3 id="fire">Fire, roads and walls</h3>
+<p>These are not random: each month the fire risk rises by the shortfall in Fire Prevention plebs; when it reaches its limit a fire
+breaks out. Road and wall damage work the same way with their pleb duties. Keep those duties fully staffed.</p>
+<h3 id="riots">Unrest and riots</h3>
+<p>The city's unrest is pushed each month by the population tax (table above), the province difficulty and the conscription
+rate (<a href="military.html#recruits">see Military</a>). Each house keeps its own unrest from 0 to 15:</p>
+<ul>
+  <li>−1 if outside forum reach (it pays no tax), −1 if a prefecture or barracks covers it, −1 with baths or hospital cover;</li>
+  <li>plus the city's unrest and a random amount - poor houses lean towards trouble, rich houses calm down.</li>
+</ul>
+<p>Above 15 the house is destroyed and a <strong>rioter</strong> appears (<q>Rioting! Mobs are forming…</q>). After a riot the city's
+unrest is capped for a while so riots do not cascade.</p>

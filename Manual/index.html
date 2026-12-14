@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home - Caesar II Manual</title>
+<meta name="description" content="How the systems of Caesar II (Windows v1.01) work, with the real numbers from the game.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="img/illus/forum.png">
+</head>
+<body>
+<header class="topbar"><div class="inner">
+<a class="brand" href="index.html">CAESAR II<small>Manual</small></a>
+<nav aria-label="Chapters"><a href="index.html" aria-current="page">Home</a><a href="playing.html">Playing</a><a href="city.html">City</a><a href="economy.html">Economy</a><a href="province.html">Province</a><a href="military.html">Military</a><a href="career.html">Career</a><a href="buildings.html">Buildings</a></nav>
+</div></header>
+<div class="page">
+<aside class="toc"><h2>On this page</h2><ol><li><a href="#chapters">Chapters</a></li><li><a href="#first-steps">Your first year</a></li><li><a href="#this-edition">About this edition</a></li><li><a href="#how-to-read">How to read the numbers</a></li></ol></aside>
+<main>
+<div class="hero">
+  <img src="img/screens/title.png" alt="Caesar II title screen" width="640" height="480">
+  <div class="caption">
+    <h1>Caesar II - Governor's Manual</h1>
+    <p>How the city, the province, the economy, the army and your career actually work.</p>
+  </div>
+</div>
+
+<p class="lede">This manual explains the rules of <strong>Caesar II for Windows 95 (v1.01)</strong> as they are
+in the game's program, not as the box suggested. Costs, ranges, formulas and tables were read from the game's own
+code and data files, and the pictures are the game's own art.</p>
+
+<h2 id="chapters">Chapters</h2>
+<div class="grid">
+  <a class="card chapter-card" href="playing.html"><img src="img/illus/forum.png" alt="" width="182" height="132"><h3>Playing the game</h3><p>Starting a game, the windows, the Toolbox, the Forum, menus and keys.</p></a>
+  <a class="card chapter-card" href="city.html"><img src="img/illus/housing.png" alt="" width="182" height="132"><h3>The city</h3><p>Housing, how houses grow, and every city service.</p></a>
+  <a class="card chapter-card" href="economy.html"><img src="img/illus/market.png" alt="" width="182" height="132"><h3>Economy and labour</h3><p>Taxes, costs, plebs, employment, businesses and bankruptcy.</p></a>
+  <a class="card chapter-card" href="province.html"><img src="img/illus/farm.png" alt="" width="182" height="132"><h3>The province</h3><p>Farms, mines, work camps, warehouses, trade and the Empire rating.</p></a>
+  <a class="card chapter-card" href="military.html"><img src="img/illus/fort.png" alt="" width="182" height="132"><h3>Military</h3><p>The legion, enemies, walls, battles and Pax Romana.</p></a>
+  <a class="card chapter-card" href="career.html"><img src="img/illus/basilica.png" alt="" width="182" height="132"><h3>Career and the Emperor</h3><p>Ratings, promotion, favour, tribute, requests and winning.</p></a>
+  <a class="card chapter-card" href="buildings.html"><img src="img/illus/colosseum.png" alt="" width="182" height="132"><h3>Building catalogue</h3><p>Every city and province building with cost and purpose.</p></a>
+</div>
+
+<h2 id="first-steps">Your first year</h2>
+<ol class="steps">
+  <li>Choose <strong>New Game</strong>, a skill level (Normal is a good start) and <em>Campaign: YES</em>. Pick a highlighted
+    province and name your city.</li>
+  <li>Lay a few <strong>roads</strong> and put <strong>housing plots</strong> (tents) beside them. Prefectures,
+    barracks, hospitals and libraries only work with road access, so plan the streets first.</li>
+  <li>Give them <strong>water</strong> (wells and fountains), a <strong>forum</strong> to collect taxes, a
+    <strong>market</strong> and a <strong>prefecture</strong>.</li>
+  <li>Open the <strong>Forum ▸ Plebs</strong> screen and make sure there are enough plebs for construction (at least 20),
+    fire prevention and roads.</li>
+  <li>On the province map, connect your city by road to the <strong>border towns</strong> and start one farm or mine with a
+    work camp and warehouse.</li>
+  <li>Keep taxes around <strong>5-7 %</strong> early on, watch the treasury, and check the <strong>Oracle</strong>
+    to see what the Emperor wants for your next promotion.</li>
+</ol>
+
+<h2 id="this-edition">About this edition</h2>
+<p>This manual accompanies the patched Windows 11 setup in this folder. Compared with the original CD release it:</p>
+<ul>
+  <li>runs without the CD and writes nothing outside the game folder (saves go to <code>Game\SAVE</code>);</li>
+  <li>renders a larger, sharp picture through <code>c2hd.dll</code> (1.5× at 1080p, 2× at 1440p, 3× at 4K) while menus
+    and dialogs stay crisp; settings are in <code>Game\c2hd.ini</code>;</li>
+  <li>adds a <strong>water overlay</strong> on the city map - press <kbd>O</kbd> (blue: water supply, teal: pipe access,
+    purple: both, red: a house with neither);</li>
+  <li>lets <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> and the arrow keys scroll the city map;</li>
+  <li>retunes Game Speed so 100 % runs a month in about 3.4 seconds;</li>
+  <li>fixes the Oracle colours, the campaign start that bounced back to Game Options, the false "Can't find CD-ROM"
+    on loading, crashes with long save paths, and promotion/victory/battle videos drawn at the wrong size.</li>
+</ul>
+<div class="note"><strong>Known limits.</strong> The in-game Help menu uses WinHelp, which Windows 11 does not include - this
+manual replaces it. Battles, the zoomed-out views and the start-up intro have had less testing on this setup.</div>
+
+<h2 id="how-to-read">How to read the numbers</h2>
+<p>Money is in <strong>denarii (Dn)</strong>. A game "month" is one turn of the city simulation. Where a chapter says
+"province difficulty" it means a hidden 1-10 value per province (Latium 1, Caledonia 10; see
+<a href="career.html#provinces">the province list</a>), separate from the skill level you choose at the start.
+Small grey "source" notes mark rules checked against the program bytes. Anything we could not confirm in play is
+marked as such.</p>
+<footer>Caesar II (Impressions Games, 1995), Windows CD version 1.01.  This manual describes the game's
+rules as found in its program code; numbers are the game's own.  Pictures are taken from the game's
+data files.  Chapter: Home.</footer>
+</main>
+</div>
+</body>
+</html>
