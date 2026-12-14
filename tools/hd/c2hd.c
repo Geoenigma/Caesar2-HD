@@ -2196,9 +2196,9 @@ static BOOL WINAPI hook_PeekMessageA(LPMSG msg, HWND h, UINT a, UINT b, UINT rm)
         msg->message = WM_NULL;
         if (!busy) { busy = 1; ((void (__cdecl *)(const char *))0x47C7E8)("promote.smk"); busy = 0; }
     }
-    /* WM_APP + 0x51: choose a Toolbox item by calling the game's own act_* (clear .. circus maximus) */
+    /* WM_APP + 0x51: choose a Toolbox item by calling the game's own act_* (clear .. circus maximus), the circus swap, or rotate clockwise */
     if (r && msg && (rm & PM_REMOVE) && msg->message == WM_APP + 0x51) {
-        if (((msg->wParam >= 0x443E17 && msg->wParam <= 0x4446F9) || msg->wParam == 0x495FBA) && *(const BYTE *)msg->wParam == 0x55) {
+        if (((msg->wParam >= 0x443E17 && msg->wParam <= 0x4446F9) || msg->wParam == 0x495FBA || msg->wParam == 0x445469) && *(const BYTE *)msg->wParam == 0x55) {
             ((void (__cdecl *)(void))msg->wParam)(); *(BYTE *)G_POINTER_MODE = 0;
         }
         msg->message = WM_NULL;

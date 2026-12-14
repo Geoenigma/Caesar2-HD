@@ -404,3 +404,14 @@ Known/expected on a modern PC:
    another program is in front, because the game draws nothing then.
    Known: a tile outline is picked a few pixels too low near its lower edge, as in the original.
    NOT tested: the standard exe, other monitor sizes, map rotation, report overlays, battles.
+
+21. More people in the streets (c2hd.dll + tools\hd\crowd.c; [Style] Crowd=2; 1 = the game's own
+   walkers only, up to 5 = five times as many; needs HDSprites=1).  The extra citizens are
+   drawn only: they walk the roads between the houses at the game's pace, stop when it is
+   paused, and pass behind buildings like everybody else, but the game does not know them.  They
+   bring no taxes, goods or protection, cannot be clicked, and are not in saved games.  Their
+   number follows the number of the game's walkers.  How it works: design\city_hd_sprites.md, 4c.
+   Tested (scratch copy): a big and a small city, switching between them, pause (two captures 2 s
+   apart are identical), all four map rotations, near, middle and far zoom, Crowd=1, 2 and 5.  The
+   game's own memory was summed before and after each step of the crowd: never changed.  A frame
+   takes about 2 ms as before.  NOT tested: the standard exe, riots and invasions with the crowd.

@@ -22,6 +22,7 @@
 #include <string.h>
 #include "hdsprites.h"
 #include "zoom.h"
+#include "crowd.h"
 
 /* ---- game addresses (v1.01) ---------------------------------------------------------------------- */
 #define G_BACKBUF       0x4F2F44   /* unsigned char *internal_screen: where the blitters write */
@@ -45,6 +46,11 @@
 #define G_ZOOM          0x54F440   /* byte zoom_level 0..2 */
 #define G_MAP_MODE      0x4D3030   /* byte: 0 city */
 #define G_OVERLAYS_ON   0x55106C   /* int: 1 while a report overlay is held (people bank = overlay art) */
+#define G_PM_SHOWN      0x52C0B8   /* pm_shown_ptr: byte offset into city_map of the square being drawn */
+#define G_PM_SHOWN_Y    0x54F8A0
+#define G_PM_HALF_W     0x558220   /* half a diamond: 30 / 14 / 6, 15 / 7 / 3 */
+#define G_PM_HALF_H     0x54B6F8
+#define FN_PLACE_SPRITE 0x479C8C   /* place_sprite(edge): the walkers of one square */
 #define FN_CITY_BASE    0x476C14   /* show_citymap_base: first pass of a city frame */
 #define FN_CITY_TOP     0x477174   /* show_citymap_top: last pass */
 
@@ -118,6 +124,7 @@ typedef struct {
     int pool;
     int ox, oy;                    /* composite: box origin in the output (real pixels) */
     const struct Cached_ *c;       /* composite: its picture */
+    BYTE trans;                    /* the extra people: 0 = solid .. 255 = invisible */
     int nb[4];                     /* tiles: the ops of the NW, NE, SW, SE neighbours (-1 none) */
 } Op;
 
@@ -1184,6 +1191,32 @@ static void frame_end(void)
     g_stat_frames++;
 }
 
+/* the extra people (crowd.c) on the square whose walkers the game has just drawn: they go into our list
+ * only, at this place in the order, with nothing under them to restore (rw = rh = 0) */
+static void (__cdecl *real_place)(int);
+static void __cdecl hk_place(int edge)
+{
+    CrowdMan m[12];
+    int i, n, z = GB(G_ZOOM), x, y;
+    const BYTE *bank = GP(G_PEOPLE);
+    real_place(edge);
+    if (!g_rec || z > 2 || GP(G_BACKBUF) != g_fbits || GI(G_OVERLAYS_ON) || GI(G_PM_SHOWN_Y) >= 0xA1 || !bank) return;
+    if ((n = crowd_at(GI(G_PM_SHOWN), z, m, 12)) == 0 || bank_sheet(bank) != S_MEN) return;
+    x = GI(G_SPRITE_X) + (edge == 1 ? -2 : edge == 2 ? GI(G_PM_HALF_W) - 2 : GI(G_PM_HALF_W));
+    y = GI(G_SPRITE_Y) + GI(G_PM_HALF_H);
+    for (i = 0; i < n; i++) {
+        const BYTE *h = bank + 8 + m[i].image * 16;
+        int w = h[0] | h[1] << 8, t = h[2] | h[3] << 8;
+        Op *op;
+        if (m[i].image >= (bank[2] | bank[3] << 8) || w <= 0 || t <= 0 || w > 64 || t > 64 || !has_art(S_MEN, m[i].image)) continue;
+        if ((op = new_op()) == NULL) return;
+        op->kind = OP_MAN; op->zoom = (BYTE)z; op->sheet = S_MEN; op->idx = (short)m[i].image;
+        op->x = x + m[i].dx - (w >> 1); op->y = y + m[i].dy - t; op->w = w; op->h = t;
+        op->cx0 = op->cy0 = -100000; op->cx1 = op->cy1 = 100000;
+        op->trans = (BYTE)m[i].trans;
+    }
+}
+
 static void (__cdecl *real_base)(void);
 static void (__cdecl *real_top)(void);
 static void __cdecl hk_base(void) { PHASE(1); frame_begin(); PHASE(2); real_base(); PHASE(3); }
@@ -1205,9 +1238,11 @@ void hds_toggle(void) { g_on = !g_on; g_log("hd sprites: re-draw %s", g_on ? "on
 
 void hds_stats(char *buf, int n)
 {
+    int cr, ce, ct, cw;
+    crowd_stats(&cr, &ce, &ct, &cw);
     _snprintf(buf, n, "hd sprites: hats %d (not matched %d); %d frames, ops nh %d tile %d sprites %d, last frame %d ops; composite %.2f ms avg, %d pictures built, "
-              "calls %u early %u; view %d,%d-%d,%d; foreign px last frame %d", g_stat_hathd, g_stat_hatmiss, g_stat_frames, g_stat_ops[0], g_stat_ops[1], g_stat_ops[2],
-              g_nops, g_stat_ms, g_stat_built, g_dbg[7], g_dbg[6], g_vx0, g_vy0, g_vx1, g_vy1, g_stat_foreign);
+              "calls %u early %u; view %d,%d-%d,%d; foreign px last frame %d; crowd: %d walkers, %d extra, %d ticks, game memory changed %d times", g_stat_hathd, g_stat_hatmiss, g_stat_frames, g_stat_ops[0], g_stat_ops[1], g_stat_ops[2],
+              g_nops, g_stat_ms, g_stat_built, g_dbg[7], g_dbg[6], g_vx0, g_vy0, g_vx1, g_vy1, g_stat_foreign, cr, ce, ct, cw);
 }
 
 /* premultiplied t over o */
@@ -1342,7 +1377,10 @@ static void band(int n)
                     const BYTE *under = g_pool + op->pool;
                     if ((under[op->rw * op->rh + j] & 3) == 1) v = pal[under[j]];   /* it hid something we cannot draw */
                 }
-                o[X] = blend(v, tx[X]);
+                if (op->trans) {
+                    DWORD p = tx[X], a = 256 - op->trans;
+                    o[X] = blend(v, ((p >> 8 & 0xFF00FF) * a & 0xFF00FF00) | ((p & 0xFF00FF) * a >> 8 & 0xFF00FF));
+                } else o[X] = blend(v, tx[X]);
             }
         }
     }
@@ -1526,6 +1564,7 @@ void hds_setup(const char *game_dir, const char *ini, void (*log)(const char *fm
 {
     static const BYTE prim_head[7] = { 0x55, 0x8B, 0xEC, 0x60, 0x8B, 0x45, 0x08 };   /* push ebp / mov ebp,esp / pushad / mov eax,[ebp+8] */
     static const BYTE pass_head[6] = { 0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x10 };         /* push ebp / mov ebp,esp / sub esp,10h */
+    static const BYTE place_head[6] = { 0x55, 0x8B, 0xEC, 0x83, 0xEC, 0x18 };        /* push ebp / mov ebp,esp / sub esp,18h */
     char a[MAX_PATH];
     int i;
     g_log = log;
@@ -1559,6 +1598,9 @@ void hds_setup(const char *game_dir, const char *ini, void (*log)(const char *fm
         }
     *(void **)&real_base = hook_code(FN_CITY_BASE, pass_head, 6, (void *)hk_base);
     *(void **)&real_top = hook_code(FN_CITY_TOP, pass_head, 6, (void *)hk_top);
+    crowd_setup(ini, log);
+    if (crowd_on() && (*(void **)&real_place = hook_code(FN_PLACE_SPRITE, place_head, 6, (void *)hk_place)) == NULL)
+        log("crowd: unexpected code at %08lX; not drawn", (unsigned long)FN_PLACE_SPRITE);
 #ifdef C2HD_TEST
     AddVectoredExceptionHandler(0, hds_crash);
 #endif

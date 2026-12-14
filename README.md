@@ -26,6 +26,8 @@ It is made in my spare time, for the love of the game.
   streets are redrawn in high detail.
 * **Smooth zoom.** Use the mouse wheel to glide from the whole map down to street level, twice as
   close as the original game allowed.
+* **Livelier streets.** Twice as many citizens walk the roads. The extra ones are only for show, so
+  the way the game plays does not change. You can choose one to five times as many.
 * **Your full resolution.** The city view is larger, everything scales to your desktop, and menus and
   text stay sharp.
 * **A new Roman interface.** The Construction panel, the Imperial Treasurer, the Merchant and the

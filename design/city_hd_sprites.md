@@ -254,6 +254,32 @@ edge.  Composing 1 to 2 ms.  The release build was checked with the zoom command
 covered the test copy, and the release build zooms by wheel only where the city is really under the
 pointer.
 
+## 4c. Extra people (2026-12-13)
+
+`tools\hd\crowd.c`, `[Style] Crowd=2` (1 = off, up to 5).  The game has at most 200 walkers, all with a job.
+The extra people are drawn only: they live in `crowd.c`'s own list, with its own random numbers, and
+are recorded as ops in our list, never blitted into the game's frame.  The file reads, and never writes:
+
+| What | v1.01 |
+|---|---|
+| `citizen_list[201]`, 58 bytes: +0 exists, +2 type, +3 heading, +0x1F step, +0x34 picture | **0x568800** |
+| `citizen_intelligence`, one tick of all walkers (hooked: the crowd moves after it) | **0x4B3D20** |
+| `place_sprite(edge)`, the walkers of one square (hooked: the crowd's ops follow) | **0x479C8C** |
+| `pm_shown_ptr`, the square being drawn; `pm_shown_y` | 0x52C0B8; 0x54F8A0 |
+| `map_direction` (0, 2, 4, 6) | 0x54B6E8 |
+| `walking_x/y_ofsets_zoom0..2`, `[8][16]` each | 0x4DA200 .. 0x4DA480 |
+
+* How many: (Crowd - 1) x the ordinary walkers (types 1, 2, 4, 5, 6; not barbarians and rioters).
+* They start and end beside a house (base_kind 0x82-0xA1), fading in and out over one square, and keep to
+  squares with the road bit (terrain 0x20).  Straight on is likelier than a turn; 10 squares from the
+  last house they turn round.  2 ticks a step, as the game's walkers on a road.
+* Pictures: LTLMEN1B 137-160 (a set the game never shows), 54-77 and 27-50, picked by hand (`WALK`) so a
+  man keeps his clothes from step to step and every frame has an HD picture.
+* Paused or slow game: no tick, no step.  Another city opened: whoever is not on a road is gone, and the
+  streets are filled at once.
+* Proof of "no effect": the test build sums all writable memory of the game before and after each crowd
+  tick and counts the changes (F6, "game memory changed").
+
 ## 5. Limits and next steps
 
 * CITYTOP animations (fire, flags, goods) and the report overlays have no HD art yet and are drawn from
