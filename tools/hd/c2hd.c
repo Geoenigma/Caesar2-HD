@@ -40,6 +40,9 @@
  *               Filter=sharp         ; sharp | smooth | nearest
  *   [Backgrounds] Ratings=backgrounds\ratings_Background.jpg   ; empty = keep the original
  *                 RatingsAlignX=50   RatingsAlignY=50            ; crop anchor in percent
+ *                 Forum=backgrounds\forum_Background.jpg         ; the Forum's hall, buttons drawn on it (forum.inc);
+ *                                                                ; empty = the game's own Forum
+ *                 ForumMap=backgrounds\forum_Map.png             ; which figure is which page
  *   [Window]    Theme=imperial       ; imperial | dark | off
  *   [Overlay]   Key=O                ; water overlay toggle key (letter or digit; empty = none)
  *               Water=0              ; 1 = start with the overlay on
@@ -173,7 +176,7 @@ static int  (WINAPI *real_GetDeviceCaps)(HDC, int);
 
 /* ---- scaled picture dialogs -------------------------------------------------------------------- */
 #define MAXDLG 8
-typedef struct { HWND hwnd; WNDPROC old; double f; int sw, sh; DWORD *store; int have; } Scaled;  /* store: sw x sh */
+typedef struct { HWND hwnd; WNDPROC old; double f; int sw, sh; DWORD *store; int have, forum, page; } Scaled;  /* store: sw x sh; forum: see forum.inc */
 static Scaled g_dlg[MAXDLG];
 
 static Scaled *find_scaled(HWND h)
@@ -1539,6 +1542,9 @@ static int city_blit(HDC dst, HWND wnd, double f, const unsigned char *bits, int
     return 1;
 }
 
+static void fr_sync(HWND h, Scaled *sd);            /* forum.inc */
+static int fr_show(HWND h, Scaled *sd);
+
 static BOOL WINAPI scaled_blit(HDC dst, int dx, int dy, int w, int h, HDC src, int sx, int sy)
 {
     HWND wnd;
@@ -1567,6 +1573,13 @@ static BOOL WINAPI scaled_blit(HDC dst, int dx, int dy, int w, int h, HDC src, i
     if (g_nskin && cell_hd(wnd, dst, src, sx, sy, w, h)) return TRUE;   /* an HD picture instead (Merchant) */
     sd = find_scaled(wnd);
     if (!sd && dx == 0 && dy == 0 && w == PIC_W && h == PIC_H) { g_last_hwnd = wnd; g_last_src = src; g_last_sx = sx; g_last_sy = sy; }
+    if (sd && sd->forum) {
+        fr_sync(wnd, sd);
+        if (sd->page == 0) {                                  /* the Forum's hall is ours */
+            if (fr_show(wnd, sd)) return TRUE;
+            sd->forum = 0;                                    /* no picture after all: the game's own page */
+        }
+    }
     f = sd ? sd->f : cf(wnd);
     if (f == 1.0 && !sd && !g_water && !g_cov_cur && !hds_on()) return real_WinGBitBlt(dst, dx, dy, w, h, src, sx, sy);
 
@@ -2306,7 +2319,7 @@ static BOOL WINAPI hook_PeekMessageA(LPMSG msg, HWND h, UINT a, UINT b, UINT rm)
     /* the docked Toolbox: hide / show */
     if (r && msg && (rm & PM_REMOVE) && g_dock_t && g_dock_key && msg->message == WM_KEYDOWN && (int)msg->wParam == g_dock_key &&
         GetKeyState(VK_CONTROL) >= 0 && GetKeyState(VK_MENU) >= 0 && msg->hwnd != g_info_wnd) {
-        if (!(msg->lParam & (1 << 30))) dock_toggle();
+        if (!(msg->lParam & (1 << 30))) { if (GetKeyState(VK_SHIFT) < 0) dock_swap(); else dock_toggle(); }   /* Shift: the other side */
         msg->message = WM_NULL;
     }
     /* the coverage overlay key */
@@ -2414,14 +2427,17 @@ static INT_PTR WINAPI hook_DialogBoxParamA(HINSTANCE hi, LPCSTR t, HWND o, DLGPR
     return r;
 }
 
+#include "forum.inc"
+
 /* ---- picture dialog subclass (sits outside DefDlgProc: real units) ---------------------------- */
-static void outer_size(HWND h, double f, int *ow, int *oh)
+static void outer_of(HWND h, int cw, int ch, int *ow, int *oh)
 {
     RECT r = { 0, 0, 0, 0 };
-    r.right = L2R(PIC_W, f); r.bottom = L2R(PIC_H, f);
+    r.right = cw; r.bottom = ch;
     AdjustWindowRectEx(&r, (DWORD)GetWindowLongA(h, GWL_STYLE), FALSE, (DWORD)GetWindowLongA(h, GWL_EXSTYLE));
     *ow = r.right - r.left; *oh = r.bottom - r.top;
 }
+static void outer_size(HWND h, double f, int *ow, int *oh) { outer_of(h, L2R(PIC_W, f), L2R(PIC_H, f), ow, oh); }
 
 static LRESULT CALLBACK dlg_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
 {
@@ -2429,12 +2445,13 @@ static LRESULT CALLBACK dlg_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     WNDPROC old;
     if (!sd) return real_DefWindowProcA(h, m, wp, lp);
     old = sd->old;
+    if (fr_hall(sd) && fr_message(h, sd, m, wp, &lp)) return 0;
     switch (m) {
     case WM_WINDOWPOSCHANGING: {
         WINDOWPOS *p = (WINDOWPOS *)lp;
         if (!(p->flags & SWP_NOSIZE)) {
             int ow, oh;
-            outer_size(h, sd->f, &ow, &oh);
+            outer_of(h, sd->sw, sd->sh, &ow, &oh);
             if (p->cx != ow || p->cy != oh) {
                 if (!(p->flags & SWP_NOMOVE)) { p->x -= (ow - p->cx) / 2; p->y -= (oh - p->cy) / 2; }
                 p->cx = ow; p->cy = oh;
@@ -2443,21 +2460,14 @@ static LRESULT CALLBACK dlg_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         break;
     }
     case WM_ERASEBKGND:
-        if (sd->have) return 1;
+        if (sd->have || sd->forum) return 1;
         break;
     case WM_PAINT: {
         LRESULT r = CallWindowProcA(old, h, m, wp, lp);   /* the game may blit (updates the store) */
         sd = find_scaled(h);
         if (sd && sd->have) {
             HDC dc = GetDC(h);
-            BITMAPINFO bi;
-            ZeroMemory(&bi, sizeof bi);
-            bi.bmiHeader.biSize = sizeof bi.bmiHeader;
-            bi.bmiHeader.biWidth = sd->sw;
-            bi.bmiHeader.biHeight = -sd->sh;
-            bi.bmiHeader.biPlanes = 1;
-            bi.bmiHeader.biBitCount = 32;
-            SetDIBitsToDevice(dc, 0, 0, sd->sw, sd->sh, 0, 0, 0, sd->sh, sd->store, &bi, DIB_RGB_COLORS);
+            store_show(dc, sd);
             ReleaseDC(h, dc);
         }
         return r;
@@ -2491,8 +2501,9 @@ static double pick_dialog_factor(HWND h)
 
 static BOOL CALLBACK any_child(HWND c, LPARAM lp) { (void)c; *(int *)lp = 1; return FALSE; }
 
-/* A picture dialog: client exactly 620 x 380 (real, from the template) and no controls. */
-static void maybe_scale_dialog(HWND h)
+/* A picture dialog: client exactly 620 x 380 (real, from the template) and no controls.  The Forum, when it has
+ * its full-colour hall, is taken over whatever its size, once the game has placed it (placed = 1). */
+static void maybe_scale_dialog(HWND h, int placed)
 {
     RECT rc, wr;
     int kids = 0, i, ow, oh, cx, cy;
@@ -2500,8 +2511,9 @@ static void maybe_scale_dialog(HWND h)
     HMONITOR mon;
     MONITORINFO mi;
     HWND own;
+    int forum = fr_is_forum(h, placed) && fr_ready();
     if (find_scaled(h) || !real_GetClientRect(h, &rc)) return;
-    if (rc.right != PIC_W || rc.bottom != PIC_H) return;
+    if (forum ? !placed : rc.right != PIC_W || rc.bottom != PIC_H) return;
     EnumChildWindows(h, any_child, (LPARAM)&kids);
     if (kids) return;
     f = pick_dialog_factor(h);
@@ -2511,12 +2523,18 @@ static void maybe_scale_dialog(HWND h)
     g_dlg[i].f = f;
     g_dlg[i].have = 0;
     g_dlg[i].sw = L2R(PIC_W, f); g_dlg[i].sh = L2R(PIC_H, f);
+    g_dlg[i].page = 0;
+    g_dlg[i].forum = forum;
+    if (forum) {
+        fr_size(h, f, 0, &g_dlg[i].sw, &g_dlg[i].sh);
+        g_fr_hot = g_fr_down = g_fr_track = 0; ZeroMemory(g_fr_heat, sizeof g_fr_heat);
+    }
     g_dlg[i].store = (DWORD *)calloc((size_t)g_dlg[i].sw * g_dlg[i].sh, 4);
     g_dlg[i].old = (WNDPROC)SetWindowLongPtrA(h, GWLP_WNDPROC, (LONG_PTR)dlg_proc);
-    if (f == 1.0) return;
-    own = GetWindow(h, GW_OWNER);
+    if (f == 1.0 && !forum) return;
+    own = forum ? fr_main_wnd(h) : GetWindow(h, GW_OWNER);
     real_GetWindowRect(own ? own : h, &wr);   /* centre on the game */
-    outer_size(h, f, &ow, &oh);
+    outer_of(h, g_dlg[i].sw, g_dlg[i].sh, &ow, &oh);
     cx = (wr.left + wr.right) / 2; cy = (wr.top + wr.bottom) / 2;
     mon = MonitorFromWindow(own ? own : h, MONITOR_DEFAULTTONEAREST);
     mi.cbSize = sizeof mi;
@@ -4185,7 +4203,7 @@ static LRESULT CALLBACK wndret_hook(int code, WPARAM wp, LPARAM lp)
         CWPRETSTRUCT *c = (CWPRETSTRUCT *)lp;
         if (c->message == WM_CREATE || c->message == WM_INITDIALOG) style_frame(c->hwnd);
         if (c->message == WM_INITDIALOG) {
-            maybe_scale_dialog(c->hwnd);   /* sized by the game's handler */
+            maybe_scale_dialog(c->hwnd, 1);   /* sized by the game's handler */
             if (!find_scaled(c->hwnd)) modern_font(c->hwnd);
             trend_attach(c->hwnd);
             skin_attach(c->hwnd);
@@ -4198,7 +4216,7 @@ static LRESULT CALLBACK wndpre_hook(int code, WPARAM wp, LPARAM lp)
 {
     if (code == HC_ACTION) {
         CWPSTRUCT *c = (CWPSTRUCT *)lp;
-        if (c->message == WM_INITDIALOG) maybe_scale_dialog(c->hwnd);
+        if (c->message == WM_INITDIALOG) maybe_scale_dialog(c->hwnd, 0);
         if (g_log_files > 1 && (c->message == WM_CLOSE || c->message == WM_DESTROY)) {
             char cls[64], what[128];
             GetClassNameA(c->hwnd, cls, sizeof cls);
@@ -5065,6 +5083,8 @@ static void setup(void)
             }
             GetPrivateProfileStringA("Style", "ToolboxKey", "Tab", sty, sizeof sty, g_ini);
             g_dock_key = !_stricmp(sty, "Tab") ? VK_TAB : sty[0] && !sty[1] && isalnum((unsigned char)sty[0]) ? toupper((unsigned char)sty[0]) : 0;
+            GetPrivateProfileStringA("Style", "ToolboxSide", "left", sty, sizeof sty, g_ini);
+            g_dock_side = !_stricmp(sty, "right");
             if (g_skin_pct < 100) g_skin_pct = 100;
             if (g_skin_pct > 300) g_skin_pct = 300;
         }

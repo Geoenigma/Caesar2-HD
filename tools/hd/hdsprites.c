@@ -165,8 +165,8 @@ static Mask g_mask[3][3][3];
 typedef struct { DWORD *px; int w, h, orig; } Img;      /* premultiplied 0xAARRGGBB; orig: a hat made by orig_picture, 60 units wide */
 #define NSPR 256
 /* the game's sprite banks, each with one file per zoom level; only the most detailed one is used here */
-enum { S_FIXT, S_MEN, S_HOUSE, S_B1A, S_B1B, S_B1C, S_B1D, S_TOP, S_OVL, S_B1F, NSHEET };   /* S_B1F: the circuses with a crowd, in bank 4 in some years */
-static const char *const g_sheet[NSHEET] = { "CITYFIXT", "LTLMEN1B", "HOUSES1", "BUILD1A", "BUILD1B", "BUILD1C", "BUILD1D", "CITYTOP1", "OVERLAY1", "BUILD1F" };
+enum { S_FIXT, S_MEN, S_HOUSE, S_B1A, S_B1B, S_B1C, S_B1D, S_TOP, S_OVL, S_B1F, S_PEO, NSHEET };   /* S_B1F: the circuses with a crowd, in bank 4 in some years; S_PEO: ours only (crowd.c) */
+static const char *const g_sheet[NSHEET] = { "CITYFIXT", "LTLMEN1B", "HOUSES1", "BUILD1A", "BUILD1B", "BUILD1C", "BUILD1D", "CITYTOP1", "OVERLAY1", "BUILD1F", "PEOPLE" };
 enum { F_PIC, F_HAT, NFORM };                            /* a sprite's diamond (or whole picture), its hat */
 static Img g_hd[NSHEET][NSPR];                           /* the HD files, native size */
 typedef struct { Img im; DWORD pal; } Orig;
@@ -183,7 +183,7 @@ static BYTE *g_pl8[NSHEET]; static int g_pl8n[NSHEET];   /* the zoom-0 files */
 static int g_art_loaded;
 static BYTE g_keep[NSHEET][NSPR];                        /* [Style] HDKeep..: numbers that keep the original */
 
-static int is_tile_sheet(int s) { return s != S_MEN && s != S_TOP; }
+static int is_tile_sheet(int s) { return s != S_MEN && s != S_TOP && s != S_PEO; }
 
 /* "46-97,112-135" -> keep[i] = 1 */
 static void parse_keep(const char *t, BYTE *keep)
@@ -461,8 +461,10 @@ static void load_art(void)
                     free(px);
                 }
             }
-        o += _snprintf(t + o, sizeof t - o, " %s %d%s", g_sheet[s], n[s], g_pl8[s] ? "" : " (no original)");
+        o += _snprintf(t + o, sizeof t - o, " %s %d%s", g_sheet[s], n[s], g_pl8[s] || s == S_PEO ? "" : " (no original)");
     }
+    for (i = 0; i < NSPR && g_hd[S_PEO][i].px; i++) ;
+    crowd_people(i / 24);          /* whole persons only */
     IWICImagingFactory_Release(fac);
     g_log("hd sprites: pictures from %s:%s", g_art, t);
     if (g_nwater && wat_alloc()) {
@@ -1382,9 +1384,10 @@ static void __cdecl hk_place(int edge)
         const BYTE *h = bank + 8 + m[i].image * 16;
         int w = h[0] | h[1] << 8, t = h[2] | h[3] << 8;
         Op *op;
-        if (m[i].image >= (bank[2] | bank[3] << 8) || w <= 0 || t <= 0 || w > 64 || t > 64 || !has_art(S_MEN, m[i].image)) continue;
+        int sh = m[i].own ? S_PEO : S_MEN, pic = m[i].own ? m[i].own - 1 : m[i].image;
+        if (m[i].image >= (bank[2] | bank[3] << 8) || w <= 0 || t <= 0 || w > 64 || t > 64 || !has_art(sh, pic)) continue;
         if ((op = new_op()) == NULL) return;
-        op->kind = OP_MAN; op->zoom = (BYTE)z; op->sheet = S_MEN; op->idx = (short)m[i].image;
+        op->kind = OP_MAN; op->zoom = (BYTE)z; op->sheet = (BYTE)sh; op->idx = (short)pic;
         op->x = x + m[i].dx - (w >> 1); op->y = y + m[i].dy - t; op->w = w; op->h = t;
         op->cx0 = op->cy0 = -100000; op->cx1 = op->cy1 = 100000;
         op->trans = (BYTE)m[i].trans;

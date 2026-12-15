@@ -1535,7 +1535,8 @@ static Bitmap *load_own(const WCHAR *rel)
     return c;
 }
 
-static int tb_docked;                  /* at the window's left edge, under the top bar */
+static int tb_docked;                  /* under the top bar: 1 at the window's left edge, 2 at its right */
+static int hud_w, hud_h;               /* the top bar's drawn size (0: to be built again) */
 static int tb_prov;                    /* the province's panel */
 /* The province has seven of the buttons; three stand on tiles whose city meaning it does not know:
  * the Trading Post on Forums, the Port on Water, Order Cohort on Sanitation. */
@@ -1778,7 +1779,10 @@ extern "C" void imp_tb_view(int province)
 
 extern "C" void imp_tb_dock(int docked)
 {
-    if (docked != tb_docked) { tb_docked = docked; delete tb_shell; tb_shell = NULL; }
+    if (docked != tb_docked) {
+        tb_docked = docked; delete tb_shell; tb_shell = NULL;
+        hud_w = 0;      /* the top bar's button goes to the Toolbox's side */
+    }
 }
 
 extern "C" void imp_tb_layout(int W, int H, ImpTbLayout *L)
@@ -2029,23 +2033,26 @@ extern "C" void imp_tb_paint(HDC dc, int W, int H, const ImpToolbox *t, int part
         {
             RectF s = G.el[TBE_SEAL];
             int hot = t->hot == TBE_SEAL, down = t->pressed == TBE_SEAL && hot;
-            if (tb_docked) {   /* a gold button with an arrow to the left: put the panel away */
+            if (tb_docked) {   /* a gold button with an arrow towards the edge: put the panel away */
                 RectF b(s.X - s.Width * 0.1f, s.Y - s.Height * 0.1f, s.Width * 1.2f, s.Height * 1.2f);
                 float cx = b.X + b.Width / 2, cy = b.Y + b.Height / 2 + (down ? u * 0.8f : 0), k = b.Width * 0.2f;
+                float m = tb_docked == 2 ? -1.0f : 1.0f;      /* at the right: the arrow mirrored */
+#define TBX(x) (cx + m * ((x) - cx))
                 if (!ui_draw(g, "btn_round_blank", b, hot, down)) gold_disc(g, cx, cy, b.Width / 2);
                 Pen a(Color(255, 0xFA, 0xEE, 0xD2), b.Width * 0.085f), e(Color(170, 30, 6, 4), b.Width * 0.16f);
                 a.SetLineJoin(LineJoinRound); a.SetStartCap(LineCapRound); a.SetEndCap(LineCapRound);
                 e.SetLineJoin(LineJoinRound); e.SetStartCap(LineCapRound); e.SetEndCap(LineCapRound);
                 for (int q = 0; q < 2; q++) {
                     float x = cx - k * 0.75f + q * k * 0.95f;
-                    PointF p[3] = { PointF(x + k * 0.6f, cy - k), PointF(x - k * 0.15f, cy), PointF(x + k * 0.6f, cy + k) };
+                    PointF p[3] = { PointF(TBX(x + k * 0.6f), cy - k), PointF(TBX(x - k * 0.15f), cy), PointF(TBX(x + k * 0.6f), cy + k) };
                     g.DrawLines(&e, p, 3);
                 }
                 for (int q = 0; q < 2; q++) {
                     float x = cx - k * 0.75f + q * k * 0.95f;
-                    PointF p[3] = { PointF(x + k * 0.6f, cy - k), PointF(x - k * 0.15f, cy), PointF(x + k * 0.6f, cy + k) };
+                    PointF p[3] = { PointF(TBX(x + k * 0.6f), cy - k), PointF(TBX(x - k * 0.15f), cy), PointF(TBX(x + k * 0.6f), cy + k) };
                     g.DrawLines(&a, p, 3);
                 }
+#undef TBX
             } else if (h_close) {   /* art\ui\btn_close_wreath.png */
                 float k = s.Width * 1.25f / (float)h_close->GetWidth(), cw = h_close->GetWidth() * k, ch = h_close->GetHeight() * k, o = down ? u * 0.8f : 0;
                 g.SetInterpolationMode(InterpolationModeHighQualityBicubic);
@@ -2256,26 +2263,26 @@ static int ui_draw(Graphics &g, const char *name, RectF box, int hot, int presse
  * People, treasury and the date on dark plates set in a porphyry beam, the date in the middle between
  * laurels, the game's own message at the right.  Units u = height / 34. */
 static Bitmap *hud_shell;
-static int hud_w, hud_h;
 struct HudGeo { float u; RectF btn, people, gold, date, msg; };
 
 static void hud_geo(int W, int H, HudGeo *G)
 {
     float u = H / 34.0f, y = u * 3.5f, h = H - u * 8;
     float pw = u * 186, dw = u * 232, bw = u * 108, g = u * 8, c = W / 2.0f;
-    float left = c - dw / 2 - g, need = u * 6 + bw + g + pw + u * 12 + pw;
+    int right = tb_docked == 2;           /* the button stands on the Toolbox's side */
+    float left = c - dw / 2 - g, need = (right ? 0 : u * 6 + bw + g) + pw + u * 12 + pw;
     if (need > left) { float k = left / need; pw *= k; bw *= k; g *= k; }           /* a narrow window */
     G->u = u;
-    G->btn = RectF(u * 6, y + u * 1.5f, bw, h - u * 3);
+    G->btn = RectF(right ? W - u * 6 - bw : u * 6, y + u * 1.5f, bw, h - u * 3);
     G->gold = RectF(left - pw, y, pw, h);
     G->people = RectF(G->gold.X - g - pw, y, pw, h);
-    {   /* set the pair in the middle of what is left between the button and the date */
-        float room = G->people.X - G->btn.GetRight() - g;
+    {   /* set the pair in the middle of what is left between the button (or the edge) and the date */
+        float room = G->people.X - (right ? u * 6 : G->btn.GetRight() + g);
         if (room > u * 6) { G->people.X -= room / 3; G->gold.X -= room / 6; }
     }
     G->date = RectF(c - dw / 2, u * 1, dw, H - u * 3);
     float mx = G->date.GetRight() + g * 2;
-    G->msg = RectF(mx, y, W - mx - u * 8, h);
+    G->msg = RectF(mx, y, (right ? G->btn.X - g : W - u * 8) - mx, h);
 }
 
 static void hud_plate(Graphics &g, RectF r, float u, float round)
@@ -2390,7 +2397,7 @@ extern "C" void imp_hud_paint(HDC dc, int W, int H, const ImpHud *d)
         g.FillPath(&lb, &p);
         Pen o(hot ? c_goldhi : c_gold, u * 1.1f); g.DrawPath(&o, &p);
         Pen a(c_cream, u * 1.7f); a.SetLineJoin(LineJoinRound); a.SetStartCap(LineCapRound); a.SetEndCap(LineCapRound);
-        float s = d->open ? 1.0f : -1.0f;
+        float s = (d->open ? 1.0f : -1.0f) * (tb_docked == 2 ? -1.0f : 1.0f);   /* hide: towards the Toolbox's edge */
         for (int q = 0; q < 2; q++) {
             float x = ax + (q ? u * 2.4f : -u * 2.4f);
             PointF c[3] = { PointF(x + s * k * 0.4f, cy - k), PointF(x - s * k * 0.4f, cy), PointF(x + s * k * 0.4f, cy + k) };
@@ -2458,4 +2465,154 @@ extern "C" void imp_hud_paint(HDC dc, int W, int H, const ImpHud *d)
     }
     Graphics screen(dc);
     screen.DrawImage(&back, 0, 0, W, H);
+}
+
+/* ==== the Forum's hall ========================================================================
+ * The picture fills the window; the eleven pages are glass plates along its foot: the picture blurred behind a
+ * wine-dark tint, a gold line, a small picture and the word.  Units u = width / 620. */
+static Bitmap *fr_glass;            /* the blurred foot of the picture */
+static int fr_glass_y;
+
+static const struct { int page; const char *art; } fr_btn[11] = {
+    { 10, "religion" }, { 11, "terrain" }, { 4, "eagle_spqr" }, { 6, "military" }, { 1, "coin_emperor" },
+    { 3, "scroll" }, { 2, "bust_pair" }, { 8, "glyph_people" }, { 7, "amphorae" }, { 5, "help" },
+    { 9, NULL }
+};
+
+extern "C" void imp_forum_layout(int W, int H, ImpForum *f)
+{
+    float u = W / 620.0f, m = u * 11, gap = u * 5, h = u * 30, ew = u * 74;
+    float y = H - m - 2 * h - gap, w = (W - 2 * m - ew - 5 * gap) / 5;
+    f->u = u; f->n = 11;
+    for (int i = 0; i < 11; i++) {
+        RectF r = i < 10 ? RectF(m + (i % 5) * (w + gap), y + (i / 5) * (h + gap), w, h) : RectF(W - m - ew, y, ew, 2 * h + gap);
+        f->b[i].page = fr_btn[i].page;
+        SetRect(&f->b[i].r, (int)(r.X + 0.5f), (int)(r.Y + 0.5f), (int)(r.GetRight() + 0.5f), (int)(r.GetBottom() + 0.5f));
+    }
+    SetRect(&f->band, 0, (int)(y - u * 2), W, H);
+}
+
+static void fr_blur(DWORD *p, int w, int h, int r)      /* three box blurs each way */
+{
+    int big = w > h ? w : h, n = 2 * r + 1;
+    DWORD *t = (DWORD *)malloc((size_t)big * 4);
+    if (!t) return;
+    for (int pass = 0; pass < 6; pass++) {
+        int across = pass < 3, lines = across ? h : w, len = across ? w : h, st = across ? 1 : w;
+        for (int l = 0; l < lines; l++) {
+            DWORD *o = p + (across ? (size_t)l * w : (size_t)l);
+            int s[3] = { 0, 0, 0 };
+            for (int i = -r; i <= r; i++) { DWORD c = o[(size_t)(i < 0 ? 0 : i >= len ? len - 1 : i) * st]; s[0] += c & 255; s[1] += (c >> 8) & 255; s[2] += (c >> 16) & 255; }
+            for (int x = 0; x < len; x++) {
+                t[x] = 0xFF000000u | ((DWORD)(s[2] / n) << 16) | ((DWORD)(s[1] / n) << 8) | (DWORD)(s[0] / n);
+                DWORD a = o[(size_t)(x + r + 1 >= len ? len - 1 : x + r + 1) * st], b = o[(size_t)(x - r < 0 ? 0 : x - r) * st];
+                s[0] += (int)(a & 255) - (int)(b & 255); s[1] += (int)((a >> 8) & 255) - (int)((b >> 8) & 255); s[2] += (int)((a >> 16) & 255) - (int)((b >> 16) & 255);
+            }
+            for (int x = 0; x < len; x++) o[(size_t)x * st] = t[x];
+        }
+    }
+    free(t);
+}
+
+extern "C" void imp_forum_shell(DWORD *px, int W, int H, const ImpForum *f)
+{
+    if (!g_ok) return;
+    float u = f->u;
+    int y0 = f->band.top - (int)(u * 6), gh;
+    if (y0 < 0) y0 = 0;
+    gh = H - y0;
+    {
+        Bitmap bm(W, H, W * 4, PixelFormat32bppRGB, (BYTE *)px);
+        Graphics g(&bm);
+        float ys = f->band.top - u * 46;
+        LinearGradientBrush lb(PointF(0, ys - 1), PointF(0, (REAL)H), Color(0, 12, 4, 4), Color(130, 12, 4, 4));
+        g.FillRectangle(&lb, RectF(0, ys, (REAL)W, H - ys));
+    }
+    delete fr_glass; fr_glass_y = y0;
+    fr_glass = new Bitmap(W, gh, PixelFormat32bppRGB);
+    BitmapData bd;
+    Rect r(0, 0, W, gh);
+    DWORD *t = (DWORD *)malloc((size_t)W * gh * 4);
+    if (t) {
+        memcpy(t, px + (size_t)y0 * W, (size_t)W * gh * 4);
+        fr_blur(t, W, gh, (int)(u * 2.2f) + 1);
+        if (fr_glass->LockBits(&r, ImageLockModeWrite, PixelFormat32bppRGB, &bd) == Ok) {
+            for (int y = 0; y < gh; y++) memcpy((BYTE *)bd.Scan0 + y * bd.Stride, t + (size_t)y * W, (size_t)W * 4);
+            fr_glass->UnlockBits(&bd);
+        }
+        free(t);
+    }
+}
+
+static Color mix(Color a, Color b, float t)
+{
+    #define MX(q) (BYTE)(a.Get##q() + (b.Get##q() - a.Get##q()) * t + 0.5f)
+    return Color(MX(A), MX(R), MX(G), MX(B));
+    #undef MX
+}
+
+extern "C" void imp_forum_paint(DWORD *px, int W, int H, const ImpForum *f)
+{
+    if (!g_ok || !fr_glass) return;
+    Bitmap bm(W, H, W * 4, PixelFormat32bppRGB, (BYTE *)px);
+    Graphics g(&bm);
+    prep(g);
+    float u = f->u, lpx = u * 10.2f;
+    {   /* one size of letters for all, the largest at which the longest word fits */
+        static float fit; static int fit_w; static WCHAR fit_s[42];
+        if (fit_w != W || wcscmp(fit_s, f->b[1].label)) {
+            for (int i = 0; i < f->n; i++) {
+                float room = (f->b[i].r.right - f->b[i].r.left) - u * (i < 10 && fr_btn[i].art && ui_art(fr_btn[i].art) ? 38 : 12);
+                float tw = caps(g, f->b[i].label, f_disp, lpx, FontStyleBold, Color(0, 0, 0, 0), -10000, -10000, AL, 0.06f);
+                if (tw > room && tw > 0) lpx *= room / tw;
+            }
+            fit = lpx; fit_w = W; wcscpy(fit_s, f->b[1].label);
+        }
+        lpx = fit;
+    }
+    for (int i = 0; i < f->n; i++) {
+        const ImpForumBtn &b = f->b[i];
+        int exit = i == 10;
+        float h = b.heat < 0 ? 0 : b.heat > 1 ? 1 : b.heat, dy = b.down ? u * 0.8f : 0, rad = u * 5;
+        RectF r((REAL)b.r.left, (REAL)b.r.top, (REAL)(b.r.right - b.r.left), (REAL)(b.r.bottom - b.r.top));
+        /* shadow, and a glow under the pointer */
+        for (int k = 3; k >= 1; k--) {
+            RectF q = r; q.Offset(0, u * 1.2f); q.Inflate(u * k * 0.8f, u * k * 0.8f);
+            GraphicsPath p; rr_path(p, q, rad + u * k * 0.8f);
+            SolidBrush sb(Color(34, 0, 0, 0)); g.FillPath(&sb, &p);
+        }
+        if (h > 0.01f) for (int k = 4; k >= 1; k--) {
+            RectF q = r; q.Inflate(u * k * 0.9f, u * k * 0.9f);
+            GraphicsPath p; rr_path(p, q, rad + u * k * 0.9f);
+            SolidBrush sb(Color((BYTE)(30 * h), 0xFF, 0xC8, 0x50)); g.FillPath(&sb, &p);
+        }
+        GraphicsPath p; rr_path(p, r, rad);
+        {   /* the glass */
+            TextureBrush tb(fr_glass, WrapModeClamp);
+            tb.TranslateTransform(0, (REAL)fr_glass_y);
+            g.FillPath(&tb, &p);
+            Color a = exit ? Color(150, 0x9C, 0x26, 0x20) : Color(92, 0x58, 0x22, 0x20), z = exit ? Color(185, 0x56, 0x10, 0x0E) : Color(150, 0x1E, 0x0A, 0x0C);
+            Color ha = exit ? Color(220, 0xC8, 0x40, 0x32) : Color(200, 0xA8, 0x32, 0x28), hz = exit ? Color(225, 0x78, 0x1A, 0x16) : Color(205, 0x5A, 0x14, 0x12);
+            a = mix(a, ha, h); z = mix(z, hz, h);
+            if (b.down) { Color t = a; a = mix(z, Color(220, 0x20, 0x06, 0x06), 0.5f); z = t; }
+            LinearGradientBrush lb(PointF(0, r.Y - 1), PointF(0, r.GetBottom() + 1), a, z);
+            g.FillPath(&lb, &p);
+        }
+        if (!b.down) {   /* light on the upper half */
+            g.SetClip(&p);
+            LinearGradientBrush lb(PointF(0, r.Y - 1), PointF(0, r.Y + r.Height * 0.5f), Color((BYTE)(52 + 40 * h), 255, 240, 220), Color(4, 255, 240, 220));
+            g.FillRectangle(&lb, RectF(r.X, r.Y, r.Width, r.Height * 0.48f));
+            g.ResetClip();
+        }
+        {
+            GraphicsPath ip; rr_path(ip, RectF(r.X + u * 2, r.Y + u * 2, r.Width - u * 4, r.Height - u * 4), rad - u * 2);
+            Pen in(mix(Color(58, 0xF3, 0xDB, 0x94), Color(130, 0xF3, 0xDB, 0x94), h), u * 0.5f); g.DrawPath(&in, &ip);
+            LinearGradientBrush gb(PointF(0, r.Y - 1), PointF(0, r.GetBottom() + 1), mix(c_gold, c_goldhi, 0.35f + 0.65f * h), mix(c_goldlo, c_gold, h));
+            Pen o(&gb, u * 1.15f); g.DrawPath(&o, &p);
+        }
+        float cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2 + dy, px1 = exit ? lpx * 1.25f : lpx;
+        if (fr_btn[i].art && ui_draw(g, fr_btn[i].art, RectF(r.X + u * 5, r.Y + u * 4 + dy, u * 22, r.Height - u * 8), h > 0.5f, 0)) cx = (r.X + u * 30 + r.GetRight() - u * 6) / 2;
+        gold_text(g, b.label, f_disp, px1, FontStyleBold, cx, cy, AC, 0.06f, mix(Color(255, 0xFB, 0xE9, 0xB8), Color(255, 0xFF, 0xFA, 0xE6), h),
+                  mix(Color(255, 0xEC, 0xC8, 0x6C), Color(255, 0xFF, 0xE8, 0xA6), h), mix(Color(255, 0xC0, 0x92, 0x3C), Color(255, 0xE8, 0xBE, 0x62), h));
+    }
 }

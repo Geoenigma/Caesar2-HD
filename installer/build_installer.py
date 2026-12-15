@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Build dist\\Caesar2-HD-Setup.exe, the one-file installer.
 
-    python installer\\build_installer.py ["1.3 alpha - updated people animations"]
+    python installer\\build_installer.py ["1.4 alpha - the Forum and women in the streets"]
 
 Needs only Windows (its .NET Framework 4 has the C# compiler) and a normal 64-bit Python 3: a small
 copy of that Python goes into the installer to run this project's own scripts on the player's PC.
@@ -19,7 +19,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CSC = os.path.join(os.environ["WINDIR"], "Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe")
-SHEETS = ["CITYFIXT", "HOUSES1", "BUILD1A", "BUILD1B", "BUILD1C", "BUILD1D", "BUILD1F", "CITYTOP1", "LTLMEN1B"]
+SHEETS = ["CITYFIXT", "HOUSES1", "BUILD1A", "BUILD1B", "BUILD1C", "BUILD1D", "BUILD1F", "CITYTOP1", "LTLMEN1B", "PEOPLE"]
 SCRIPTS = ["patches/patch_exe.py", "patches/widescreen.py", "patches/_cave_table.py", "patches/_sites_table.py",
            "patches/_skip_table.py", "patches/_unroll_table.py", "tools/tune_speed.py", "tools/export_buildings.py",
            "tools/export_manual_assets.py", "tools/make_manual_images.py", "tools/hd/make_info.py"]
@@ -68,6 +68,8 @@ def payload(path):
         for exe in ("CAESAR2.EXE", "CAESAR2_WIDE.EXE"):
             add("tools/hd/c2hd.manifest", "game/%s.manifest" % exe)
         tree("HD/Backgrounds", "game/backgrounds")
+        for f in ("forum_Background.jpg", "forum_Map.png"):      # the Forum's picture and who in it opens which page
+            add("AssetExport/hd/FORUM/" + f, "game/backgrounds/" + f)
         for s in SHEETS + ["ui"]:
             for f in sorted(glob.glob(os.path.join(ROOT, "AssetExport", "hd", s, "*.png"))):
                 add(f, "game/%s/%s" % ("art/ui" if s == "ui" else "hd/" + s, os.path.basename(f)))
@@ -101,7 +103,7 @@ def csc(out, kind, sources, resources, info):
 
 
 def main():
-    version = sys.argv[1] if len(sys.argv) > 1 else "1.3 alpha - updated people animations"
+    version = sys.argv[1] if len(sys.argv) > 1 else "1.4 alpha - the Forum and women in the streets"
     number = version.split()[0]
     dist = os.path.join(ROOT, "dist")
     os.makedirs(dist, exist_ok=True)

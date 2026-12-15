@@ -77,10 +77,14 @@ try {
     if (Test-Path "$PSScriptRoot\HD\Backgrounds") {
         Copy-Item "$PSScriptRoot\HD\Backgrounds\*" "$Dest\backgrounds\" -Force
     }
+    # the Forum: the picture, and the map of who in it stands for which page (README 27)
+    foreach ($f in 'forum_Background.jpg', 'forum_Map.png') {
+        if (Test-Path "$PSScriptRoot\AssetExport\hd\FORUM\$f") { Copy-Item "$PSScriptRoot\AssetExport\hd\FORUM\$f" "$Dest\backgrounds\" -Force }
+    }
     if (-not (Test-Path "$Dest\c2hd.ini")) { Copy-Item "$PSScriptRoot\tools\hd\c2hd.ini" "$Dest\c2hd.ini" }
     # HD city sprites ([Style] HDSprites=1 in c2hd.ini): terrain, house, public building and people pictures, one per
     # sprite number, drawn at every zoom level (design\city_hd_sprites.md).
-    foreach ($s in 'CITYFIXT', 'HOUSES1', 'BUILD1A', 'BUILD1B', 'BUILD1C', 'BUILD1D', 'BUILD1F', 'CITYTOP1', 'LTLMEN1B') {
+    foreach ($s in 'CITYFIXT', 'HOUSES1', 'BUILD1A', 'BUILD1B', 'BUILD1C', 'BUILD1D', 'BUILD1F', 'CITYTOP1', 'LTLMEN1B', 'PEOPLE') {
         if (Test-Path "$PSScriptRoot\AssetExport\hd\$s") {
             New-Item -ItemType Directory -Force "$Dest\hd\$s" | Out-Null
             Copy-Item "$PSScriptRoot\AssetExport\hd\$s\*.png" "$Dest\hd\$s\" -Force

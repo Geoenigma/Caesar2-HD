@@ -1,11 +1,13 @@
-/* dock.inc - part of c2hd.c: the Toolbox docked at the left, the bar along the top.
+/* dock.inc - part of c2hd.c: the Toolbox docked at the left or the right, the bar along the top.
  *
  * The main window's client area is made smaller (WM_NCCALCSIZE): a strip at its top holds the bar (people,
- * treasury, date, the game's message), a strip at its left the Toolbox, without its Windows frame.  The
+ * treasury, date, the game's message), a strip at its left or right the Toolbox, without its Windows frame.  The
  * game lays its windows out in what is left, as on a smaller monitor; the city and the province then fill
  * it.  The grey status bar is hidden, its words are read for the bar.  Hiding the Toolbox is the game's own
  * Window > Hide Toolbox (menu 152), so its menu and its saved setting stay right.  Battles keep the game's
- * own layout: everything is put back while one is on.  Nothing here changes a value of the game. */
+ * own layout: everything is put back while one is on.  The side is [Style] ToolboxSide; Shift + the Toolbox
+ * key or a right-click on the bar's Toolbox button moves it across, and the choice is written back to the ini.
+ * Nothing here changes a value of the game. */
 #define G_MAIN_WND    0x51B9B4
 #define G_WNDS        0x51B4F0   /* HWND: city, province, Toolbox, status */
 #define G_SHOWN       0x4D3D74   /* BYTE for each: shown */
@@ -19,7 +21,11 @@
 static int g_dock = 1;                  /* [Style] Layout: 1 docked, 0 classic */
 static int g_dock_key = VK_TAB;
 static int g_dock_hidden, g_dock_seen, g_dock_busy;
-static int g_dock_r;                    /* kept free at the right: the province cannot be wider than its view */
+static int g_dock_r;                    /* kept free at the right (the Toolbox there, or room the province cannot use) */
+static int g_dock_side;                 /* [Style] ToolboxSide: 0 left, 1 right */
+static int g_dock_gap;                  /* the province leaves room beside it: gold along the map */
+static int g_dock_drawn = -1;           /* the side the panels were last drawn for */
+static void dock_swap(void);
 static int g_hud_pop0 = -1;             /* people when the month began, -1 unknown */
 static HWND g_hud_wnd;
 static ImpHud g_hud;
@@ -71,7 +77,7 @@ static void dock_ncpaint(HWND main)
     SetRect(&r, c.left - g_dock_l, c.top, c.left, c.bottom); real_FillRect(dc, &r, b);
     SetRect(&r, c.right, c.top, c.right + g_dock_r, c.bottom); real_FillRect(dc, &r, b);
     DeleteObject(b);
-    if (g_dock_r) {     /* gold along the map */
+    if (g_dock_gap) {   /* gold along the map */
         int e = L2R(1, g_s);
         b = CreateSolidBrush(RGB(0xC9, 0xA0, 0x4A));
         SetRect(&r, c.left - 2 * e, c.top, c.left - e, c.bottom); real_FillRect(dc, &r, b);
@@ -94,7 +100,11 @@ static int dock_rect(HWND h, RECT *r)
     if (!g_dock_t || !h || *(volatile BYTE *)G_MAP_MODE == 2 || !dock_client(&c)) return 0;
     for (i = 0; i < 4 && G_WND(i) != h; i++) { }
     if (i == 4) return 0;
-    if (i == 2) { SetRect(r, c.left - L2R(DOCK_W, g_s), c.top, c.left, c.bottom); return 1; }
+    if (i == 2) {
+        if (g_dock_side) SetRect(r, c.right, c.top, c.right + L2R(DOCK_W, g_s), c.bottom);
+        else SetRect(r, c.left - L2R(DOCK_W, g_s), c.top, c.left, c.bottom);
+        return 1;
+    }
     if (i == 3) { SetRect(r, c.left, c.bottom, c.right, c.bottom + L2R(20, g_s)); return 1; }
     SetRect(r, 0, 0, c.right - c.left, c.bottom - c.top);
     if (i == 1 || !zm_on()) {   /* not more than the exe's view can draw */
@@ -179,10 +189,11 @@ static LRESULT CALLBACK hud_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         EndPaint(h, &ps);
         return 0;
     }
-    case WM_MOUSEMOVE: case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: case WM_LBUTTONUP:
+    case WM_MOUSEMOVE: case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: case WM_LBUTTONUP: case WM_RBUTTONUP:
         GetClientRect(h, &rc);
         hit = imp_hud_hit(rc.right, rc.bottom, (short)LOWORD(lp), (short)HIWORD(lp));
-        if (m == WM_MOUSEMOVE) {
+        if (m == WM_RBUTTONUP) { if (hit == HUD_TOOLBOX && !g_hud.pressed) dock_swap(); }    /* the Toolbox to the other side */
+        else if (m == WM_MOUSEMOVE) {
 #ifndef C2HD_TEST
             TRACKMOUSEEVENT te;
             te.cbSize = sizeof te; te.dwFlags = TME_LEAVE; te.hwndTrack = h; te.dwHoverTime = 0;
@@ -272,34 +283,50 @@ static void dock_place(void)
 static void dock_sync(void)
 {
     HWND main = *(HWND *)G_MAIN_WND;
-    int want, l, t, r = 0;
+    int want, l = 0, t, r = 0, tb, gap = 0;
     if (g_dock_busy || !main || IsIconic(main)) return;
     g_dock_busy = 1;
     want = dock_want();
-    t = want ? L2R(HUD_H, g_s) : 0; l = want && !g_dock_hidden ? L2R(DOCK_W, g_s) : 0;
+    t = want ? L2R(HUD_H, g_s) : 0; tb = want && !g_dock_hidden ? L2R(DOCK_W, g_s) : 0;
+    if (g_dock_side) r = tb; else l = tb;
     if (t && *(volatile BYTE *)G_MAP_MODE == 1) {
         RECT c;
         int w, hh;
         real_GetClientRect(main, &c);
         dock_cap(&w, &hh);
-        w = c.right + g_dock_l + g_dock_r - l - w;        /* left over beside the province */
-        if (w > 2) { if (l) r = w; else { l = w / 2; r = w - l; } }
+        w = c.right + g_dock_l + g_dock_r - tb - w;       /* left over beside the province */
+        if (w > 2) {   /* on the side away from the Toolbox, or half on each side */
+            gap = 1;
+            if (!tb) { l = w / 2; r = w - l; } else if (g_dock_side) l = w; else r = w;
+        }
     }
-    if (t != g_dock_t || l != g_dock_l || r != g_dock_r) {
+    if (t != g_dock_t || l != g_dock_l || r != g_dock_r || (t && g_dock_drawn != g_dock_side)) {
         int was = g_dock_t;
-        g_dock_t = t; g_dock_l = l; g_dock_r = r;
+        g_dock_t = t; g_dock_l = l; g_dock_r = r; g_dock_gap = gap;
+        g_dock_drawn = t ? g_dock_side : -1;
         if (!t && was) {            /* a battle: the game's own windows again */
             if (g_hud_wnd) ShowWindow(g_hud_wnd, SW_HIDE);
             dock_bars(1);
             dock_frame(1, 0); dock_frame(2, 0);
             if (G_WND(3) && *(volatile BYTE *)(G_SHOWN + 3)) ShowWindow(G_WND(3), SW_SHOWNOACTIVATE);
         }
-        imp_tb_dock(t != 0); g_tb_mw = 0;
+        imp_tb_dock(t ? 1 + g_dock_side : 0); g_tb_mw = 0;
         real_SetWindowPos(main, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+        if (G_WND(2)) real_InvalidateRect(G_WND(2), NULL, FALSE);
+        hud_redraw();
         log_line("dock: left %d, top %d, right %d", l, t, r);
     }
     if (t) dock_place();
     g_dock_busy = 0;
+}
+
+/* the Toolbox to the other side of the screen; the choice is kept in the ini */
+static void dock_swap(void)
+{
+    if (!g_dock_t) return;
+    g_dock_side = !g_dock_side;
+    WritePrivateProfileStringA("Style", "ToolboxSide", g_dock_side ? "right" : "left", g_ini);
+    dock_sync();
 }
 
 /* the player hid or showed the Toolbox (the game's own command has run) */

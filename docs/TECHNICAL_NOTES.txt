@@ -434,10 +434,13 @@ Known/expected on a modern PC:
 23. Docked Toolbox, top bar, tribute and the way people face (c2hd.dll + tools\hd\dock.inc).
    [Style] Layout=docked (classic = the floating windows and the status bar as before).  Needs
    Toolbox=imperial and CAESAR2_WIDE.EXE; with CAESAR2.EXE the classic windows stay.
-   * The Toolbox is part of the screen at the left, without a title bar.  Hide or show it with the
-     button at the top left, with Tab ([Style] ToolboxKey=, a letter, a digit or empty) or with
-     Window > Hide Toolbox.  Its zoom buttons are gone (use the wheel) and the rest is laid out
-     anew, the province's Toolbox too.
+   * The Toolbox is part of the screen at the left or the right, without a title bar.  Hide or show
+     it with the button in the top bar, with Tab ([Style] ToolboxKey=, a letter, a digit or empty)
+     or with Window > Hide Toolbox.  Its zoom buttons are gone (use the wheel) and the rest is laid
+     out anew, the province's Toolbox too.
+   * Left or right (1.4): [Style] ToolboxSide=left|right.  In the game, Shift+Tab (Shift + the
+     ToolboxKey) or a right-click on the HIDE / SHOW TOOLBOX button moves it to the other side; the
+     choice is written back to c2hd.ini.  The top bar's button goes with it.
    * A bar at the top shows the population, the treasury with the profit of the month, the month
      and year, and what is under the pointer.  It replaces the status bar.
    * In a battle the game's own windows come back, and go again afterwards.
@@ -456,3 +459,35 @@ Known/expected on a modern PC:
    0 right-up, 1 right, 2 right-down ... 7 up.  6, 7 and 0 show the back, so nobody seems to walk
    backwards.  The waving rioter keeps his old pictures.
    Tested in a city.  NOT seen there: rioters, raiders, centurions.
+
+25. Women and more citizens (hd\PEOPLE, a sheet of our own; c2hd.dll + tools\hd\crowd.c).
+   Six persons of 24 pictures each (picture = 24 x person + 3 x heading + step): 0 matron, 1 young
+   woman, 2 working woman with a basket, 3 noble lady, 4 workman with a sack, 5 old man in a toga.
+   They walk among the extra people (Crowd=2 to 5); a little more than half of the extra ones are
+   women.  The game's own walkers (traders, tax collectors ...) are men as before.  Room for ten
+   persons: put 144.png to 167.png there and a seventh one walks too.  Delete the folder and only the
+   men of hd\LTLMEN1B walk.
+   To paint them over: AssetExport\hd\gen\citizens\sheet (PEOPLE_sheet.png, or PERSON_0.png to
+   PERSON_5.png), then import_sheet.py there.  The figures were modelled in Blender
+   (model_citizens.py, run by make_citizens.py; it overwrites out\PEOPLE, so do not run it after
+   painting).
+   Only drawing: 575 ticks in a test build changed not one byte of the game's memory.
+   Tested: Crowd=2 and 5, with and without hd\PEOPLE.
+
+26. The Forum (c2hd.dll + tools\hd\forum.inc; [Backgrounds] Forum= and ForumMap= in c2hd.ini).
+   The Forum's first page is a full-colour picture of a Roman family.  The stone slabs are gone: the
+   eleven buttons are drawn live on the picture as glass plates, with their icons and the game's
+   own words.
+   * Point at a button and it lights up, and so does the person it stands for; point at the person
+     and the button lights up.  Both can be clicked.  Emperor = Rome, woman in blue = Scribe, mother
+     and baby and the girl = Personal, youth in blue = Centurion, man in red = Treasurer, blonde
+     woman and the boy = Merchant, people at the back = Plebs, statues = Oracle, mosaic = Empire map.
+   * The window takes the picture's shape, as high as the screen allows (ForumAlignY = which part to
+     keep), and goes back to the old shape for the Oracle's ratings and the Empire map.
+   * A click is handed to the game as a click on its own stone button, so the reports, sounds and
+     rules are the game's.  Nothing is written into the game's memory.
+   * Another picture: put it in backgrounds\ and set Forum=.  The map of persons is made by
+     AssetExport\hd\FORUM\make_forum_map.py; with ForumMap= empty only the buttons work.
+   * Forum= empty, or the picture missing or broken: the original Forum, as before.
+   Tested: all eleven buttons and every person, letting go elsewhere, Esc and the close box, a
+   city-only game, both exes, 2560 x 1440 and 1920 x 1080.  A picture change takes 15 to 30 ms.

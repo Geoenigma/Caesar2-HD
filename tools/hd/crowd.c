@@ -37,7 +37,7 @@ typedef struct {
     BYTE on, x, y;                 /* the square he is walking into */
     BYTE dir, old;                 /* heading 0 north, 2 east, 4 south, 6 west; and the one before */
     BYTE step, phase;              /* 1..15 on the way there, ticks at this step */
-    BYTE look;                     /* 0 white, 1 brown, 2 tan */
+    BYTE look;                     /* any number; who(): the person he or she is drawn as */
     signed char lane;              /* he keeps a little to one side */
     BYTE in, out;                  /* he is appearing / leaving on this square */
     short life, away;              /* squares left to walk; squares since the last house */
@@ -56,6 +56,27 @@ static void (__cdecl *real_tick)(void);
  * (0 right-up, 1 right, 2 right-down ... 7 up) + stride, passing, other stride.  137..160 are citizens the
  * game itself never shows. */
 static const BYTE WALK[3] = { 137, 54, 27 };
+
+/* Our own sheet, hd\PEOPLE\NNN.png: picture = 24 * person + 3 * heading + step, the same order.  Persons 0
+ * matron, 1 young woman, 2 working woman, 3 noble lady, 4 workman, 5 old man in a toga; more may follow.
+ * How often each one is seen: the game's own walkers are all men, so more than half of ours are women. */
+static const BYTE OFTEN[6] = { 2, 2, 3, 1, 2, 1 };
+static int g_people;
+
+void crowd_people(int n) { g_people = n; }
+
+/* 0..2 = a man of LTLMEN1B (WALK), 3.. = person - 3 of our own sheet */
+static int who(int look)
+{
+    static const BYTE men[8] = { 0, 0, 0, 0, 1, 1, 2, 2 };
+    int i, sum = 3;
+    if (!g_people) return men[look & 7];
+    for (i = 0; i < g_people; i++) sum += i < 6 ? OFTEN[i] : 2;
+    look %= sum;
+    if (look < 3) return look;
+    for (look -= 3, i = 0; i < g_people - 1; i++) if ((look -= i < 6 ? OFTEN[i] : 2) < 0) break;
+    return 3 + i;
+}
 
 static const signed char DX[8] = { 0, 1, 1, 1, 0, -1, -1, -1 }, DY[8] = { -1, -1, 0, 1, 1, 1, 0, -1 };
 
@@ -104,7 +125,6 @@ static int step_to(Man *m, int d)
 /* a new man at a door; spread: anywhere on his way already (a city that was just opened) */
 static void spawn(int spread)
 {
-    static const BYTE looks[8] = { 0, 0, 0, 0, 1, 1, 2, 2 };
     Man *m;
     int c, d, i;
     if (!g_ndoor || g_n >= NMAX) return;
@@ -112,7 +132,7 @@ static void spawn(int spread)
     m = &g_man[g_n];
     memset(m, 0, sizeof *m);
     m->on = 1; m->x = (BYTE)(c % MAP); m->y = (BYTE)(c / MAP);
-    m->look = looks[rnd(8)]; m->lane = (signed char)(rnd(9) - 4);
+    m->look = (BYTE)rnd(256); m->lane = (signed char)(rnd(9) - 4);
     m->life = (short)(20 + rnd(50));
     m->dir = (BYTE)(rnd(4) * 2);
     if (!step_to(m, choose(m, 0))) return;
@@ -203,7 +223,7 @@ int crowd_at(int cell, int zoom, CrowdMan *out, int max)
     for (i = g_first[c]; i >= 0 && n < max; i = g_man[i].next) {
         const Man *m = &g_man[i];
         const signed char *ofs = (const signed char *)(ULONG_PTR)(G_WALK_OFS + zoom * 256);
-        int d = (m->dir - md) & 7, o = (m->old - md) & 7, s = m->step & 15, k = s < 6 ? s : 6, v[2][2], j;
+        int p = who(m->look), d = (m->dir - md) & 7, o = (m->old - md) & 7, s = m->step & 15, k = s < 6 ? s : 6, v[2][2], j;
         if (!road(m->x, m->y)) continue;
         /* to the side of the road, as the game does it at the closest zoom, and his own lane; after a
          * turn he drifts over to the new side */
@@ -215,7 +235,9 @@ int crowd_at(int cell, int zoom, CrowdMan *out, int max)
         }
         out[n].dx = ofs[d * 16 + s] + (v[0][0] * (6 - k) + v[1][0] * k) / 6;
         out[n].dy = ofs[128 + d * 16 + s] + (v[0][1] * (6 - k) + v[1][1] * k) / 6;
-        out[n].image = WALK[m->look] + d * 3 + ((s & 3) == 2 ? 2 : s & 1);
+        j = d * 3 + ((s & 3) == 2 ? 2 : s & 1);
+        out[n].image = WALK[p < 3 ? p : 0] + j;
+        out[n].own = p < 3 ? 0 : 1 + (p - 3) * 24 + j;
         out[n].trans = m->in ? 255 - s * 17 : m->out ? s * 17 : 0;
         n++;
     }

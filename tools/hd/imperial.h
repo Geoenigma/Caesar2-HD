@@ -87,7 +87,7 @@ typedef struct {
     wchar_t place[64];                       /* over the province's map */
 } ImpToolbox;
 void imp_tb_view(int province);     /* the province's buttons: no housing, no report selector */
-void imp_tb_dock(int docked);      /* docked at the window's left edge: no close seal, no treasury line */
+void imp_tb_dock(int docked);      /* docked under the top bar (1 at the left edge, 2 at the right): no close seal, no treasury line */
 void imp_tb_layout(int W, int H, ImpTbLayout *L);
 /* part: 0 everything, 1 the minimap only */
 void imp_tb_paint(HDC dc, int W, int H, const ImpToolbox *t, int part);
@@ -105,6 +105,19 @@ typedef struct {
 } ImpHud;
 void imp_hud_paint(HDC dc, int W, int H, const ImpHud *d);
 int  imp_hud_hit(int W, int H, int x, int y);
+
+/* ---- the Forum's hall: glass buttons over a full-colour picture ---- */
+typedef struct {
+    int page;                                /* the game's number for it */
+    RECT r;
+    wchar_t label[42];
+    float heat;                              /* 0..1: under the pointer */
+    int down;
+} ImpForumBtn;
+typedef struct { int n; ImpForumBtn b[12]; RECT band; float u; } ImpForum;
+void imp_forum_layout(int W, int H, ImpForum *f);                  /* places and pages; keeps the labels */
+void imp_forum_shell(DWORD *px, int W, int H, const ImpForum *f);  /* once per picture: shade behind the buttons, glass */
+void imp_forum_paint(DWORD *px, int W, int H, const ImpForum *f);  /* the buttons */
 
 #ifdef __cplusplus
 }

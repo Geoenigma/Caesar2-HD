@@ -31,11 +31,16 @@ It is made in my spare time, for the love of the game.
 * **Your full resolution.** The city view is larger, everything scales to your desktop, and menus and
   text stay sharp.
 * **New people.** Business people, traders, tax collectors, watchmen and citizens are newly drawn, each
-  in their own colours, and they face the way they walk.
+  in their own colours, and they face the way they walk. Women now walk the streets too: a matron, a
+  young woman, a working woman with her basket and a noble lady, with a workman and an old man in a toga.
+* **A living Forum.** The Forum is a painting of a Roman family, and its buttons are glass plates drawn
+  over it. Point at the man in red and the Treasurer's button lights up; click a person to open their
+  page.
 * **Moving water.** Rivers, aqueducts, fountains and baths ripple gently.
-* **A new Roman interface.** The Construction panel is part of the screen, and you can hide it. A bar at
-  the top shows population, treasury, month and year. The Imperial Treasurer, now with a tribute chart,
-  the Merchant and the game's dialogs get marble, parchment and gold.
+* **A new Roman interface.** The Construction panel is part of the screen, at the left or the right as
+  you like, and you can hide it. A bar at the top shows population, treasury, month and year. The
+  Imperial Treasurer, now with a tribute chart, the Merchant and the game's dialogs get marble,
+  parchment and gold.
 * **Helpful overlays.** See how far a building reaches before you place it, and where the water goes.
 * **Runs on modern Windows.** No CD in the drive, no compatibility tricks, and a game speed that suits
   today's computers.
@@ -48,6 +53,8 @@ It is made in my spare time, for the love of the game.
 ![Walls, gates, circuses and forums](docs/images/public_buildings.jpg)
 
 ![A full house at the Circus Maximus](docs/images/circus_maximus.jpg)
+
+![The Forum: a Roman family, with the buttons drawn over the picture](docs/images/forum.jpg)
 
 ## What you need
 
@@ -102,6 +109,7 @@ This needs [Python 3](https://www.python.org/downloads/) on your PATH.
 | V | Show or hide a building's reach while placing it |
 | O | Show or hide the water overlay |
 | Tab | Show or hide the Construction panel |
+| Shift+Tab | Move the Construction panel to the other side (or right-click its button in the top bar) |
 
 The settings are in `c2hd.ini` in the game folder, with a comment for each one. You can turn the HD art, the smooth
 zoom and the new panels on or off one by one. `Layout=classic` brings the floating windows back.
