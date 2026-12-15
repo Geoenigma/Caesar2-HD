@@ -1,0 +1,21 @@
+# item  u     v     fill scale lift      Spice dealer (sheet b): stalls in the hall; sacks, crates and heaps of spices come out
+b07     0.95  0.95  0    0.85            # stalls along the left wing
+b07     0.95  1.65  0    0.85
+b07m    1.65  0.65  0    0.85            # a stall along the right wing
+b11     1.90  1.85  0    0.85            # a table with a crate
+b14     2.75  1.10  1    1.1             # sacks of spices
+b15     1.10  2.60  1    1.1
+b16     2.95  1.80  2    1.1             # crates of spices
+b14m    1.80  2.95  2    1.1
+b39     1.72  1.62  2    1.4  34         # jars on the table
+b40     1.60  1.48  2    1.4  34
+b41     1.52  1.70  2    1.4  34
+b15     2.95  0.55  3    1.1
+b10     2.95  2.95  3    0.9             # crates
+b36     2.20  2.92  3    1.7             # heaps of spices
+b37     2.48  2.95  3    1.7
+b38     2.92  2.25  3    1.7
+b50     2.95  2.52  3    1.7
+b53     2.15  2.50  3    1.7
+b45     2.45  2.30  3    1.6             # pots
+b47     2.62  2.45  3    1.6

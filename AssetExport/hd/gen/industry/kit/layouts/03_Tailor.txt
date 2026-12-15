@@ -1,0 +1,13 @@
+# item  u     v     fill scale lift      Tailor (sheet d): looms in the hall; dye vats and rolls of cloth come out
+d05     0.95  1.05  0    0.85            # looms along the left wing
+d06     0.95  1.90  0    0.85
+d05m    1.75  0.75  0    0.85            # a loom along the right wing
+d20     1.70  1.65  0    1.0             # a stool
+d08     2.95  1.25  1    0.8             # dye vats, right side of the yard
+d31  2.40  2.30  1  0.85   # cloth
+d32m  1.50  2.95  2  0.85   # cloth, left side
+d07  2.95  2.05  2  1.02
+d31m  2.20  2.95  3  0.85
+d32  2.95  2.60  3  0.85
+d07  1.00  2.85  3  1.02
+d07  2.60  2.25  3  1.02

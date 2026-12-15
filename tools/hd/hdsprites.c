@@ -47,6 +47,8 @@
 #define G_ZOOM          0x54F440   /* byte zoom_level 0..2 */
 #define G_MAP_MODE      0x4D3030   /* byte: 0 city */
 #define G_OVERLAYS_ON   0x55106C   /* int: 1 while a report overlay is held (people bank = overlay art) */
+#define G_CITY_MAP      0x52C2E0   /* 80 x 80 squares of 20 bytes: +7, +8 the walkers on it */
+#define G_WALKERS       0x568800   /* citizen_list[201], 58 bytes each: +0x34 short image_id */
 #define G_PM_SHOWN      0x52C0B8   /* pm_shown_ptr: byte offset into city_map of the square being drawn */
 #define G_PM_SHOWN_Y    0x54F8A0
 #define G_PM_HALF_W     0x558220   /* half a diamond: 30 / 14 / 6, 15 / 7 / 3 */
@@ -66,6 +68,8 @@ static void (*g_log)(const char *fmt, ...);
 static int g_enabled;              /* [Style] HDSprites */
 static int g_water;                /* [Style] WaterAnim */
 static int g_smooth;               /* [Style] HDSmoothEdges: tile edges on the true diamond, not the 1x staircase */
+static int g_shadow = 1;
+static double g_pscale = 0.75;     /* [Style] PeopleSize: people drawn at this share of their height, standing where they stood */           /* [Style] PeopleShadow: people cast a soft shadow and take a little of the ground's colour */
 static int g_on = 1;               /* re-draw (test builds toggle it) */
 #ifdef C2HD_TEST
 static volatile int g_phase;   /* where a crash happened: 1 frame_begin 2 base pass 4 top pass 5 frame_end 6 composite */
@@ -127,7 +131,10 @@ typedef struct {
     int ox, oy;                    /* composite: box origin in the output (real pixels) */
     const struct Cached_ *c;       /* composite: its picture */
     BYTE trans;                    /* the extra people: 0 = solid .. 255 = invisible */
+    BYTE late;                     /* a person on a building: drawn after the hat of his tile (nb: its x, y, sheet, idx) */
     int nb[4];                     /* tiles: the ops of the NW, NE, SW, SE neighbours (-1 none) */
+    BYTE hide;                     /* a building-top effect our own picture replaces (industry icon, goods) */
+    int kref;                      /* a hat of ours: 1 + the op it is drawn just before (its place in the game's order) */
 } Op;
 
 static DWORD *g_lastnh, *g_own, *g_tile;    /* per logical pixel: op numbers (see design note) */
@@ -165,9 +172,31 @@ static Mask g_mask[3][3][3];
 typedef struct { DWORD *px; int w, h, orig; } Img;      /* premultiplied 0xAARRGGBB; orig: a hat made by orig_picture, 60 units wide */
 #define NSPR 256
 /* the game's sprite banks, each with one file per zoom level; only the most detailed one is used here */
-enum { S_FIXT, S_MEN, S_HOUSE, S_B1A, S_B1B, S_B1C, S_B1D, S_TOP, S_OVL, S_B1F, S_PEO, NSHEET };   /* S_B1F: the circuses with a crowd, in bank 4 in some years; S_PEO: ours only (crowd.c) */
-static const char *const g_sheet[NSHEET] = { "CITYFIXT", "LTLMEN1B", "HOUSES1", "BUILD1A", "BUILD1B", "BUILD1C", "BUILD1D", "CITYTOP1", "OVERLAY1", "BUILD1F", "PEOPLE" };
-enum { F_PIC, F_HAT, NFORM };                            /* a sprite's diamond (or whole picture), its hat */
+#define NIND 16                    /* industry types (city_cell.business & 15) */
+#define NIST 4                     /* how full: 0 idle or empty .. 3 full */
+enum { S_FIXT, S_MEN, S_HOUSE, S_B1A, S_B1B, S_B1C, S_B1D, S_TOP, S_OVL, S_B1F, S_PEO, S_IND, NSHEET = S_IND + NIND * NIST };
+/* S_B1F: the circuses with a crowd, in bank 4 in some years; S_PEO: ours only (crowd.c); S_IND..: ours only,
+ * the industry building of each type and fill (hd\INDUSTRY\TT\F\062..070.png), read when first needed */
+static const char *g_sheet[NSHEET] = { "CITYFIXT", "LTLMEN1B", "HOUSES1", "BUILD1A", "BUILD1B", "BUILD1C", "BUILD1D", "CITYTOP1", "OVERLAY1", "BUILD1F", "PEOPLE" };
+static char g_indname[NIND * NIST][16];
+static BYTE g_indf[NIND * NIST][9];        /* 1: the file is there, 2: read */
+static int g_nind;                         /* [Style] IndustryArt and how many types have pictures */
+enum { F_PIC, F_HAT, NFORM };
+
+/* people standing about on buildings (crowd.c, [Style] Bustle): hd\crowds.txt, one spot a line,
+ *   SHEET NNN dx dy [people [stroll]]
+ * dx, dy = the spot in pixels of the HD picture NNN.png (232 wide = 4 x the game's), from the centre of its
+ * ground diamond (x to the right, y down); people = how many stand there (1); stroll = how far they walk
+ * about, in the same pixels (24).  SHEET IND_TT_F = our industry building of type TT at fill F
+ * (AssetExport\industry\kit\spots.txt, so that more people work there the fuller it is). */
+typedef struct { short dx, dy; BYTE n, r; WORD stay0, stay1, away; } Spot;   /* times in game ticks */
+#ifdef C2HD_TEST
+static int g_tw[NIST], g_twmax[NIST], g_twsum[NIST], g_twfr;   /* industry workers drawn a frame, by fill */
+#endif
+#define NSPOT 4096
+static Spot *g_spot;
+static short g_spot0[NSHEET][NSPR], g_spotn[NSHEET][NSPR];      /* first spot of a picture, how many */
+static int g_nspot;                            /* a sprite's diamond (or whole picture), its hat */
 static Img g_hd[NSHEET][NSPR];                           /* the HD files, native size */
 typedef struct { Img im; DWORD pal; } Orig;
 static Orig g_orig[NFORM][NSHEET][NSPR];                 /* zoom-0 originals in colour, enlarged 4x */
@@ -208,6 +237,74 @@ static int has_orig(int s, int i)
     if (is_tile_sheet(s)) return w == 58 && h == 30 && st + 900 <= g_pl8n[s];
     return w > 0 && h > 0 && w <= 256 && h <= 256 && st + w * h <= g_pl8n[s];
 }
+static DWORD *load_png(IWICImagingFactory *fac, const char *path, int *w, int *h);
+
+/* an industry picture of ours, read the first time it is wanted (the game's thread, inside its drawing) */
+static int ind_ready(int s, int i)
+{
+    int v = s - S_IND, k = i - 62;
+    if (v < 0 || v >= NIND * NIST || k < 0 || k >= 9 || !g_indf[v][k]) return 0;
+    if (g_indf[v][k] == 1) {
+        IWICImagingFactory *fac = NULL;
+        char p[MAX_PATH];
+        int w, h;
+        DWORD *px = NULL;
+        g_indf[v][k] = 3;                                  /* tried */
+        CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+        if (SUCCEEDED(CoCreateInstance(&CLSID_WICImagingFactory, NULL, CLSCTX_INPROC_SERVER, &IID_IWICImagingFactory, (void **)&fac))) {
+            _snprintf(p, sizeof p, "%s%s\\%03d.png", g_art, g_sheet[s], i);
+            px = load_png(fac, p, &w, &h);
+            IWICImagingFactory_Release(fac);
+        }
+        if (px && w == 232 && h >= 120) { g_hd[s][i].px = px; g_hd[s][i].w = w; g_hd[s][i].h = h; g_indf[v][k] = 2; }
+        else { free(px); g_log("hd sprites: cannot use %s%s\\%03d.png", g_art, g_sheet[s], i); }
+    }
+    return g_indf[v][k] == 2;
+}
+
+/* the sheet the industry square being drawn now takes picture i (62..70) from: ours for its type and how
+ * full it is, else BUILD1C.  The building's first square (the one the game keeps its type and output
+ * in, with the next one marked as well) is found among the three by three ending here. */
+/* the industry building the square being drawn now is part of: its type and how full (0..3); 0 = none */
+static int ind_here(int *type, int *fill)
+{
+    const BYTE *M = (const BYTE *)(ULONG_PTR)G_CITY_MAP, *c = NULL;
+    int off = GI(G_PM_SHOWN), x, y, dx, dy, t, lv, f;
+    if (!g_nind || off < 0 || off >= 80 * 80 * 20 || off % 20) return 0;
+    x = off / 20 % 80; y = off / 20 / 80;
+    for (dy = 0; dy < 3 && !c; dy++)
+        for (dx = 0; dx < 3 && !c; dx++) {
+            const BYTE *q;
+            if (x - dx < 0 || y - dy < 0 || x - dx + 1 >= 80) continue;
+            q = M + ((size_t)(y - dy) * 80 + (x - dx)) * 20;
+            if (q[0] == 0xFA && (q[3] & 0x80) && q[20] == 0xFA && (q[23] & 0x80)) c = q;
+        }
+    if (!c) return 0;
+    t = c[0x13] & 15; lv = c[9] >> 4;
+    f = !((c[5] | c[25]) & 15) || !lv ? 0 : lv <= 2 ? 1 : lv <= 5 ? 2 : 3;
+#ifdef C2HD_TEST
+    {   /* each building once: where, what, how full */
+        static int seen[64], ns;
+        int o = (int)(c - M), k;
+        for (k = 0; k < ns && seen[k] != o; k++) ;
+        if (k == ns && ns < 64) {
+            seen[ns++] = o;
+            g_log("industry at %d,%d: type %d, output %d, active %d/%d -> fill %d", o / 20 % 80, o / 20 / 80, t, lv, c[5] & 15, c[25] & 15, f);
+        }
+    }
+#endif
+    *type = t; *fill = f;
+    return 1;
+}
+
+static int ind_sheet(int i)
+{
+    int t, f;
+    if (i < 62 || i > 70 || !ind_here(&t, &f)) return S_B1C;
+    for (; f >= 0; f--) if (ind_ready(S_IND + t * NIST + f, i)) return S_IND + t * NIST + f;
+    return S_B1C;
+}
+
 /* sheet s, sprite i can be drawn in detail: the HD file or the zoom-0 original */
 static int has_art(int s, int i)
 {
@@ -425,7 +522,7 @@ static void load_art(void)
     char t[400];
     static int list[NSHEET * NSPR];
     g_art_loaded = 1;
-    for (s = 0; s < NSHEET; s++) {
+    for (s = 0; s < S_IND; s++) {
         char f[32];
         _snprintf(f, sizeof f, "%s.PL8", g_sheet[s]);
         g_pl8[s] = read_file(f, &g_pl8n[s]);
@@ -436,7 +533,7 @@ static void load_art(void)
         g_log("hd sprites: no WIC");
         return;
     }
-    for (s = 0; s < NSHEET; s++) {
+    for (s = 0; s < S_IND; s++) {
         char d[MAX_PATH];
         _snprintf(d, sizeof d, "%s%s", g_art, g_sheet[s]);
         if (GetFileAttributesA(d) != INVALID_FILE_ATTRIBUTES)
@@ -466,6 +563,23 @@ static void load_art(void)
     for (i = 0; i < NSPR && g_hd[S_PEO][i].px; i++) ;
     crowd_people(i / 24);          /* whole persons only */
     IWICImagingFactory_Release(fac);
+    if (g_nind) {   /* the industry pictures are only looked for now; read when a building needs them */
+        int t, f, nt = 0;
+        for (t = 0; t < NIND; t++) {
+            int any = 0;
+            for (f = 0; f < NIST; f++)
+                for (i = 0; i < 9; i++) {
+                    char p[MAX_PATH];
+                    _snprintf(g_indname[t * NIST + f], sizeof g_indname[0], "INDUSTRY\\%02d\\%d", t, f);
+                    g_sheet[S_IND + t * NIST + f] = g_indname[t * NIST + f];
+                    _snprintf(p, sizeof p, "%s%s\\%03d.png", g_art, g_indname[t * NIST + f], 62 + i);
+                    if (GetFileAttributesA(p) != INVALID_FILE_ATTRIBUTES) { g_indf[t * NIST + f][i] = 1; any = 1; }
+                }
+            nt += any;
+        }
+        g_nind = nt;
+        g_log("hd sprites: industry buildings of our own for %d of the 16 types", nt);
+    }
     g_log("hd sprites: pictures from %s:%s", g_art, t);
     if (g_nwater && wat_alloc()) {
         LARGE_INTEGER a, b, fq;
@@ -759,6 +873,7 @@ static const Img *source(int form, int s, int i, const DWORD *pal, DWORD palsum)
 {
     Orig *o = &g_orig[form][s][i];
     if (hd_has(form, s, i)) return &g_hd[s][i];
+    if (s >= S_IND) return NULL;                         /* ours only: no original */
     if (!o->im.px || o->pal != palsum) {
         free(o->im.px); o->im.px = NULL;
         if (form == F_PIC && !has_orig(s, i)) return NULL;
@@ -814,7 +929,20 @@ static void build(Cached *c, int form, int s, int i, double P, const DWORD *pal,
         if (dw < 1) dw = 1;
         if (dh < 1) dh = 1;
         if ((c->px = (DWORD *)malloc((size_t)dw * dh * 4)) == NULL) return;
-        resample(im->px, im->w, im->h, 0, 0, im->w, im->h, c->px, dw, dh, 0);
+        if ((s == S_MEN || s == S_PEO) && g_pscale < 0.999) {
+            /* smaller, on the same feet: the bottom middle of the box */
+            int sw = (int)floor(dw * g_pscale + 0.5), sh2 = (int)floor(dh * g_pscale + 0.5), x0;
+            DWORD *t;
+            if (sw < 1) sw = 1;
+            if (sh2 < 1) sh2 = 1;
+            memset(c->px, 0, (size_t)dw * dh * 4);
+            if ((t = (DWORD *)malloc((size_t)sw * sh2 * 4)) != NULL) {
+                resample(im->px, im->w, im->h, 0, 0, im->w, im->h, t, sw, sh2, 0);
+                x0 = (dw - sw) / 2;
+                for (y = 0; y < sh2; y++) memcpy(c->px + (size_t)(dh - sh2 + y) * dw + x0, t + (size_t)y * sw, (size_t)sw * 4);
+                free(t);
+            }
+        } else resample(im->px, im->w, im->h, 0, 0, im->w, im->h, c->px, dw, dh, 0);
         c->w = dw; c->h = dh;
         if (wet) build_water(c, s, i, 0, 0, im->w, im->h, 0);
         return;
@@ -991,6 +1119,7 @@ static void rec_diamond(const Prim *P, BYTE *bank, int style)
     if (!op) return;
     k = g_ff + (DWORD)(op - g_ops);
     if (sh >= 0 && is_tile_sheet(sh)) idx = dia_index(bank, GI(G_SPRITE_START), z);
+    if (sh == S_B1C && idx >= 62 && idx <= 70) sh = ind_sheet(idx);
     op->kind = idx >= 0 && has_art(sh, idx) ? OP_TILE : OP_NH;
     op->sheet = (BYTE)sh;
     op->zoom = (BYTE)z; op->idx = (short)idx;
@@ -1042,6 +1171,10 @@ static void rec_sprite(const Prim *P, BYTE *bank)
     }
     op->kind = man >= 0 ? OP_MAN : OP_NH;
     op->zoom = (BYTE)z; op->idx = (short)man; op->sheet = (BYTE)(man >= 0 ? sh : 0);
+    if (sh == S_TOP && man >= 9 && man <= 32 && g_nind) {
+        int off = GI(G_PM_SHOWN);
+        if (off >= 0 && off < 80 * 80 * 20 && GB(G_CITY_MAP + off) == 0xFA && ind_sheet(62) != S_B1C) op->hide = 1;
+    }
     g_stat_ops[op->kind]++;
     if (man >= 0) {
         int p = pool_alloc(2 * xlen * ylen);
@@ -1205,7 +1338,7 @@ static void rec_scratch(const Prim *P, BYTE *bank, int a, int b)
             BYTE *under = g_pool + pool, *flag = under + bw * bh;
             memset(under, 0, 2 * (size_t)bw * bh);
             g_stat_ops[OP_NH]--;
-            op->kind = OP_HAT; op->sheet = (BYTE)sh; op->zoom = (BYTE)z; op->idx = (short)hi;
+            op->kind = OP_HAT; op->sheet = (BYTE)(sh == S_B1C && hi >= 62 && hi <= 70 ? ind_sheet(hi) : sh); op->zoom = (BYTE)z; op->idx = (short)hi;
             op->x = hx; op->y = hy; op->w = g_dia_w[z]; op->h = g_dia_h[z];
             op->rx = x0; op->ry = y0; op->rw = bw; op->rh = bh; op->pool = pool;
             for (y = y0; y < y1; y++) {
@@ -1277,6 +1410,12 @@ static void (__cdecl *const g_hk[])(BYTE *, int, int) = {
 /* ---- the frame ---------------------------------------------------------------------------------- */
 static void frame_begin(void)
 {
+#ifdef C2HD_TEST
+    {   int f, any = 0;
+        for (f = 0; f < NIST; f++) any |= g_tw[f];
+        if (any) { g_twfr++; for (f = 0; f < NIST; f++) { g_twsum[f] += g_tw[f]; if (g_tw[f] > g_twmax[f]) g_twmax[f] = g_tw[f]; g_tw[f] = 0; } }
+    }
+#endif
     g_rec = 0;
     g_valid = 0;
     if (!g_art_loaded) load_art();
@@ -1293,6 +1432,31 @@ static void frame_begin(void)
     g_fpx = GI(G_PM_X); g_fpy = GI(G_PM_Y); g_fcols = GI(0x558390); g_frows = GI(0x54CC30);
     g_vx0 = g_vy0 = g_tx0 = g_ty0 = 1 << 30; g_vx1 = g_vy1 = g_tx1 = g_ty1 = -(1 << 30);
     g_rec = 1;
+}
+
+static int g_top0;          /* the first op of the top pass */
+
+/* Our industry pictures rise above squares the game draws no top for (the yard in front): a hat of our own
+ * for each such square, to go in the game's order of tops by where it stands.  Returns how many. */
+static int ind_hats(void)
+{
+    int i, j, n0 = g_nops, nh = 0;
+    for (i = 0; i < n0; i++) {
+        Op *t = &g_ops[i], *h;
+        int x, y, z, sh, idx, have = 0;
+        if (t->kind != OP_TILE || t->sheet < S_IND || !hd_has(F_HAT, t->sheet, t->idx)) continue;
+        for (j = g_top0; j < n0 && !have; j++) {
+            const Op *o = &g_ops[j];
+            have = o->kind == OP_HAT && o->sheet == t->sheet && o->idx == t->idx && abs(o->x - t->x) <= 2 && abs(o->y - t->y) <= 2;
+        }
+        if (have) continue;
+        x = t->x; y = t->y; z = t->zoom; sh = t->sheet; idx = t->idx;
+        if ((h = new_op()) == NULL) break;
+        h->kind = OP_HAT; h->sheet = (BYTE)sh; h->idx = (short)idx; h->zoom = (BYTE)z;
+        h->x = x; h->y = y; h->w = g_dia_w[z]; h->h = g_dia_h[z];
+        nh++;
+    }
+    return nh;
 }
 
 static void frame_end(void)
@@ -1335,17 +1499,35 @@ static void frame_end(void)
     {
         int i, d;
         DWORD fl = g_ff + (DWORD)g_nops;
+        static int pend[1024];             /* people on buildings waiting for the hat of their tile */
+        int np = 0, e, n0 = g_nops, nsyn = g_nind && g_top0 <= n0 ? ind_hats() : 0, sy = 0;
         g_nspr = 0;
-        for (i = 0; i < g_nops; i++) {
+        if (g_capspr < g_nops) {
+            int *t = (int *)realloc(g_spr, (size_t)(g_nops + 4096) * sizeof *t);
+            if (t) { g_spr = t; g_capspr = g_nops + 4096; }
+        }
+        for (i = 0; i < n0; i++) {
             Op *op = &g_ops[i];
             int hx = g_pitch[op->zoom] / 2, hy = g_pitch[op->zoom] / 4;
-            if (op->kind == OP_MAN || op->kind == OP_HAT) {
-                if (g_nspr == g_capspr) {
-                    int n = g_capspr ? g_capspr * 2 : 4096, *t = (int *)realloc(g_spr, (size_t)n * sizeof *t);
-                    if (!t) continue;
-                    g_spr = t; g_capspr = n;
+            /* our hats go in before the first top of the game that stands further down (or level, to the right) */
+            if (op->kind == OP_HAT)
+                while (sy < nsyn && g_nspr < g_capspr) {
+                    Op *h = &g_ops[n0 + sy];
+                    if (h->y > op->y || (h->y == op->y && h->x > op->x)) break;
+                    h->kref = i + 1; g_spr[g_nspr++] = n0 + sy++;
                 }
+            if ((op->kind == OP_MAN || op->kind == OP_HAT) && g_nspr < g_capspr) {
+                if (op->kind == OP_MAN && op->late && np < 1024) { pend[np++] = i; continue; }
                 g_spr[g_nspr++] = i;
+                if (op->kind == OP_HAT)
+                    for (e = 0; e < np; e++) {
+                        const Op *m = &g_ops[pend[e]];
+                        if (m->nb[2] != op->sheet || m->nb[3] != op->idx || abs(m->nb[0] - op->x) > 2 || abs(m->nb[1] - op->y) > 2) continue;
+                        if (g_nspr < g_capspr) g_spr[g_nspr++] = pend[e];
+                        np--;
+                        memmove(pend + e, pend + e + 1, (size_t)(np - e) * sizeof *pend);
+                        e--;
+                    }
             }
             if (op->kind != OP_TILE) continue;
             for (d = 0; d < 4; d++) {
@@ -1362,42 +1544,113 @@ static void frame_end(void)
                     op->nb[d] = (int)(k - g_ff);
             }
         }
+        for (; sy < nsyn && g_nspr < g_capspr; sy++) { g_ops[n0 + sy].kref = n0; g_spr[g_nspr++] = n0 + sy; }
+        for (e = 0; e < np && g_nspr < g_capspr; e++) g_spr[g_nspr++] = pend[e];   /* (their hat was not drawn) */
     }
     g_valid = 1;
     g_stat_frames++;
 }
 
-/* the extra people (crowd.c) on the square whose walkers the game has just drawn: they go into our list
- * only, at this place in the order, with nothing under them to restore (rw = rh = 0) */
+/* a person (crowd.c) into our list only, at this place in the order, with nothing under him to restore
+ * (rw = rh = 0); foot at x, y.  0 = no room */
+static Op *add_man(const BYTE *bank, int z, const CrowdMan *m, int x, int y)
+{
+    const BYTE *h = bank + 8 + m->image * 16;
+    int w = h[0] | h[1] << 8, t = h[2] | h[3] << 8;
+    int sh = m->own ? S_PEO : S_MEN, pic = m->own ? m->own - 1 : m->image;
+    Op *op;
+    if (m->image >= (bank[2] | bank[3] << 8) || w <= 0 || t <= 0 || w > 64 || t > 64 || !has_art(sh, pic)) return NULL;
+    if ((op = new_op()) == NULL) return NULL;
+    op->kind = OP_MAN; op->zoom = (BYTE)z; op->sheet = (BYTE)sh; op->idx = (short)pic;
+    op->x = x - (w >> 1); op->y = y - t; op->w = w; op->h = t;
+    op->cx0 = op->cy0 = -100000; op->cx1 = op->cy1 = 100000;
+    op->trans = (BYTE)m->trans;
+    return op;
+}
+
+/* the game's walkers of this square, drawn just now as ops first .. g_nops-1: some as our persons */
+static void walker_looks(int first)
+{
+    const volatile BYTE *cell = (const volatile BYTE *)(ULONG_PTR)(G_CITY_MAP + GI(G_PM_SHOWN));
+    int w[2], i, used = 0, j;
+    w[0] = cell[7]; w[1] = cell[8];
+    for (i = first; i < g_nops; i++) {
+        Op *op = &g_ops[i];
+        if (op->kind != OP_MAN || op->sheet != S_MEN) continue;
+        for (j = 0; j < 2; j++) {
+            int own;
+            if (!w[j] || used & 1 << j || *(volatile short *)(ULONG_PTR)(G_WALKERS + w[j] * 58 + 0x34) != op->idx) continue;
+            used |= 1 << j;
+            if ((own = crowd_walker_look(w[j], op->idx)) != 0 && has_art(S_PEO, own - 1)) { op->sheet = S_PEO; op->idx = (short)(own - 1); }
+            break;
+        }
+    }
+}
+
+/* people standing about on the building this square is part of: at the spots of its picture */
+static void bustle(const BYTE *bank, int z, int x, int y)
+{
+    const Op *t;
+    DWORD k;
+    int i, j, cx, cy, hat, sh, fil = -1;
+    const BYTE *hh;
+    if (x < 0 || y < 0 || x >= g_stride || y >= BUF_H) return;
+    k = g_tile[(size_t)y * g_stride + x];
+    if (k < g_ff || k >= g_ff + (DWORD)g_nops) return;
+    t = &g_ops[k - g_ff];
+    if (t->kind != OP_TILE || t->sheet >= NSHEET || t->idx < 0 || t->idx >= NSPR) return;
+    sh = t->sheet;
+    if (sh >= S_IND) {          /* an industry: its people go by how full it is, though the picture may be a lower fill's */
+        int ty, f;
+        if (!ind_here(&ty, &f)) return;
+        sh = S_IND + ty * NIST + f; fil = f;
+    }
+    if (!g_spotn[sh][t->idx]) return;
+    cx = t->x + t->w / 2; cy = t->y + t->h / 2;
+    if (abs(cx - x) > 3 || abs(cy - y) > 3) return;                 /* another square's diamond */
+    hh = g_pl8[t->sheet] ? g_pl8[t->sheet] + 8 + t->idx * 16 : NULL;
+    hat = hh && hh[12] >= 2 && hh[12] <= 4 && hh[13];
+    for (i = g_spot0[sh][t->idx]; i < g_spot0[sh][t->idx] + g_spotn[sh][t->idx]; i++) {
+        const Spot *sp = &g_spot[i];
+        int n = crowd_bustle_n(sp->n);
+        unsigned seed = (unsigned)GI(G_PM_SHOWN) * 131u + (unsigned)i * 7919u;
+        for (j = 0; j < n; j++) {
+            CrowdMan m;
+            Op *op;
+            if (!crowd_idle(seed, j, sp->r / 4, sp->stay0, sp->stay1, sp->away, &m)) continue;
+            /* spot and stroll in zoom-0 pixels (the picture is 4 x), then to this zoom's diamond */
+            op = add_man(bank, z, &m, cx + (sp->dx + 4 * m.dx) * t->w / 232, cy + (sp->dy + 4 * m.dy) * t->h / 120);
+            if (!op) return;
+#ifdef C2HD_TEST
+            if (fil >= 0) g_tw[fil]++;
+#endif
+            if (hat) { op->late = 1; op->nb[0] = t->x; op->nb[1] = t->y; op->nb[2] = t->sheet; op->nb[3] = t->idx; }
+        }
+    }
+}
+
+/* place_sprite: the walkers of one square.  Our extra people go in after them. */
 static void (__cdecl *real_place)(int);
 static void __cdecl hk_place(int edge)
 {
     CrowdMan m[12];
-    int i, n, z = GB(G_ZOOM), x, y;
+    int i, n, z = GB(G_ZOOM), x, y, first = g_nops;
     const BYTE *bank = GP(G_PEOPLE);
     real_place(edge);
     if (!g_rec || z > 2 || GP(G_BACKBUF) != g_fbits || GI(G_OVERLAYS_ON) || GI(G_PM_SHOWN_Y) >= 0xA1 || !bank) return;
-    if ((n = crowd_at(GI(G_PM_SHOWN), z, m, 12)) == 0 || bank_sheet(bank) != S_MEN) return;
+    if (bank_sheet(bank) != S_MEN) return;
+    if (g_nops > first) walker_looks(first);
     x = GI(G_SPRITE_X) + (edge == 1 ? -2 : edge == 2 ? GI(G_PM_HALF_W) - 2 : GI(G_PM_HALF_W));
     y = GI(G_SPRITE_Y) + GI(G_PM_HALF_H);
-    for (i = 0; i < n; i++) {
-        const BYTE *h = bank + 8 + m[i].image * 16;
-        int w = h[0] | h[1] << 8, t = h[2] | h[3] << 8;
-        Op *op;
-        int sh = m[i].own ? S_PEO : S_MEN, pic = m[i].own ? m[i].own - 1 : m[i].image;
-        if (m[i].image >= (bank[2] | bank[3] << 8) || w <= 0 || t <= 0 || w > 64 || t > 64 || !has_art(sh, pic)) continue;
-        if ((op = new_op()) == NULL) return;
-        op->kind = OP_MAN; op->zoom = (BYTE)z; op->sheet = (BYTE)sh; op->idx = (short)pic;
-        op->x = x + m[i].dx - (w >> 1); op->y = y + m[i].dy - t; op->w = w; op->h = t;
-        op->cx0 = op->cy0 = -100000; op->cx1 = op->cy1 = 100000;
-        op->trans = (BYTE)m[i].trans;
-    }
+    if (g_nspot) bustle(bank, z, x, y);
+    n = crowd_at(GI(G_PM_SHOWN), z, m, 12);
+    for (i = 0; i < n; i++) if (!add_man(bank, z, &m[i], x + m[i].dx, y + m[i].dy) && g_nops == g_capops) return;
 }
 
 static void (__cdecl *real_base)(void);
 static void (__cdecl *real_top)(void);
 static void __cdecl hk_base(void) { PHASE(1); frame_begin(); PHASE(2); real_base(); PHASE(3); }
-static void __cdecl hk_top(void) { PHASE(4); real_top(); PHASE(5); frame_end(); PHASE(0); }
+static void __cdecl hk_top(void) { PHASE(4); g_top0 = g_nops; real_top(); PHASE(5); frame_end(); PHASE(0); }
 
 /* ---- re-draw ---------------------------------------------------------------------------------- */
 static int *g_qx, *g_qy; static int g_qcap;
@@ -1422,6 +1675,13 @@ void hds_stats(char *buf, int n)
     _snprintf(buf, n, "hd sprites: hats %d (not matched %d); %d frames, ops nh %d tile %d sprites %d, last frame %d ops; composite %.2f ms avg, %d pictures built, "
               "calls %u early %u; view %d,%d-%d,%d; foreign px last frame %d; crowd: %d walkers, %d extra, %d ticks, game memory changed %d times", g_stat_hathd, g_stat_hatmiss, g_stat_frames, g_stat_ops[0], g_stat_ops[1], g_stat_ops[2],
               g_nops, g_stat_ms, g_stat_built, g_dbg[7], g_dbg[6], g_vx0, g_vy0, g_vx1, g_vy1, g_stat_foreign, cr, ce, ct, cw);
+#ifdef C2HD_TEST
+    {   size_t l = strlen(buf);
+        if (g_twfr && l + 120 < (size_t)n)
+            _snprintf(buf + l, n - l, "; industry workers a frame (avg/max) by fill: 0 %.1f/%d, 1 %.1f/%d, 2 %.1f/%d, 3 %.1f/%d",
+                      g_twsum[0] / (double)g_twfr, g_twmax[0], g_twsum[1] / (double)g_twfr, g_twmax[1], g_twsum[2] / (double)g_twfr, g_twmax[2], g_twsum[3] / (double)g_twfr, g_twmax[3]);
+    }
+#endif
 }
 
 /* premultiplied t over o */
@@ -1511,6 +1771,14 @@ static DWORD wat_px(const Cached *c, int u, int v, int X, int Y, DWORD p)
     return o;
 }
 /* pixel u, v of picture c, shown at X, Y */
+/* a person's pixel (premultiplied) with 1/8 of the ground's colour amb in it: lit by the same place */
+__forceinline static DWORD tint(DWORD p, DWORD amb)
+{
+    DWORD a = p >> 24, r = p >> 16 & 255, g = p >> 8 & 255, b = p & 255;
+    r = (r * 7 + (amb >> 16 & 255) * a / 255) >> 3; g = (g * 7 + (amb >> 8 & 255) * a / 255) >> 3; b = (b * 7 + (amb & 255) * a / 255) >> 3;
+    return a << 24 | r << 16 | g << 8 | b;
+}
+
 __forceinline static DWORD pic_px(const Cached *c, int u, int v, int X, int Y)
 {
     size_t i = (size_t)v * c->w + u;
@@ -1588,11 +1856,67 @@ static void band(int n)
     for (i = 0; i < g_nspr; i++) {
         const Op *op = &g_ops[g_spr[i]];
         const Cached *c = op->c;
-        DWORD k = ff + (DWORD)g_spr[i];
-        int Xs, Xe, Ys, Ye, cx0, cy0, cx1, cy1;
-        if (!c || op->oy >= Yb || op->oy + c->h <= Ya) continue;
+        DWORD k = ff + (DWORD)(op->kref ? op->kref - 1 : g_spr[i]), amb = 0;
+        int Xs, Xe, Ys, Ye, cx0, cy0, cx1, cy1, man;
+        if (op->hide) continue;
+        if (!c || op->oy >= Yb || op->oy + c->h + (op->kind == OP_MAN ? c->h / 4 + 4 : 0) <= Ya) continue;      /* (a person's shadow reaches below him) */
         if (op->kind == OP_HAT) { cx0 = g_tx0; cy0 = g_ty0; cx1 = g_tx1; cy1 = g_ty1; }
         else { cx0 = op->cx0; cy0 = op->cy0; cx1 = op->cx1; cy1 = op->cy1; }
+        man = g_shadow && op->kind == OP_MAN && (op->sheet == S_MEN || op->sheet == S_PEO);
+        if (man) {
+            /* People stand on the ground: a soft dark patch under the feet, and the figure's own shadow
+             * thrown to the lower right (the light of the art comes from the upper left), both faint.
+             * Its rows may lie in another band than the figure: each band darkens only its own. */
+            int H = c->h, fx = op->ox + c->w / 2, fy = op->oy + c->h - 1, Sx0, Sx1, Sy0, Sy1, n = 0;
+            double fade = op->trans ? (256 - op->trans) / 256.0 : 1, erx = c->w * 0.26 * g_pscale + 1, ery = erx * 0.36;
+            DWORD sr = 0, sg = 0, sb = 0;
+            Sx0 = fx - (int)erx - 1; Sx1 = fx + (int)(H * 0.5) + 2; Sy0 = fy - (int)ery - 1; Sy1 = fy + (int)(H * 0.24) + 2;
+            if (Sy0 < Ya) Sy0 = Ya;
+            if (Sy1 > Yb) Sy1 = Yb;
+            if (Sx0 < 0) Sx0 = 0;
+            if (Sx1 > ow) Sx1 = ow;
+            for (Y = Sy0; Y < Sy1; Y++) {
+                int qy = g_qy[Y];
+                size_t rq = (size_t)qy * stride;
+                DWORD *o = R.out + (size_t)Y * ow;
+                if (qy < cy0 || qy >= cy1) continue;
+                for (X = Sx0; X < Sx1; X++) {
+                    int qx = g_qx[X];
+                    size_t q = rq + qx;
+                    double a = 0, dx = (X - fx) / erx, dy = (Y - fy) / ery, e = 1 - dx * dx - dy * dy;
+                    DWORD v = o[X];
+                    if (qx < cx0 || qx >= cx1 || g_lastnh[q] > k || R.bits[q] != g_fc[q]) continue;
+                    if (Y >= fy - 1) {                  /* the thrown shadow: a point t above the feet lands here */
+                        double t = (Y - fy + 1.5) / 0.22;
+                        int sv = (int)(H - 1 - t), su = (int)(X - op->ox - t * 0.5 + 0.5), ix, iy, sum = 0;
+                        if (sv >= 1 && sv < H - 1 && su >= 1 && su < c->w - 1) {
+                            for (iy = -1; iy <= 1; iy++) for (ix = -1; ix <= 1; ix++) sum += (int)(c->px[(size_t)(sv + iy) * c->w + su + ix] >> 24);
+                            a = sum / (9.0 * 255) * 0.42 * (1 - t / H * 0.5);
+                        }
+                    }
+                    if (e > 0) a = 1 - (1 - a) * (1 - 0.55 * sqrt(e));
+                    a *= fade;
+                    if (a < 0.004) continue;
+                    {
+                        DWORD m = (DWORD)((1 - a) * 256);
+                        o[X] = (v & 0xFF000000) | ((v & 0xFF00FF) * m >> 8 & 0xFF00FF) | ((v & 0xFF00) * m >> 8 & 0xFF00);
+                    }
+                }
+            }
+            /* and the ground's colour around the feet, from the game's own frame */
+            {
+                int lx = op->x + op->w / 2, ly = op->y + op->h, d;
+                for (d = -3; d <= 3; d++) {
+                    int qx = lx + d * op->w / 6, qy = ly + (d & 1);
+                    if (qx >= 0 && qx < stride && qy >= 0 && qy < BUF_H) {
+                        DWORD p = pal[g_fc[(size_t)qy * stride + qx]];
+                        sr += p >> 16 & 255; sg += p >> 8 & 255; sb += p & 255; n++;
+                    }
+                }
+            }
+            amb = n ? (sr / n) << 16 | (sg / n) << 8 | sb / n : 0;
+            man = n > 0;
+        }
         Xs = op->ox < 0 ? 0 : op->ox; Xe = op->ox + c->w > ow ? ow : op->ox + c->w;
         Ys = op->oy < Ya ? Ya : op->oy; Ye = op->oy + c->h > Yb ? Yb : op->oy + c->h;
         for (Y = Ys; Y < Ye; Y++) {
@@ -1613,8 +1937,10 @@ static void band(int n)
                 }
                 if (op->trans) {
                     DWORD p = tx[X], a = 256 - op->trans;
+                    if (man) p = tint(p, amb);
                     o[X] = blend(v, ((p >> 8 & 0xFF00FF) * a & 0xFF00FF00) | ((p & 0xFF00FF) * a >> 8 & 0xFF00FF));
-                } else o[X] = blend(v, c->ww && tx[X] >> 24 ? pic_px(c, X - op->ox, Y - op->oy, X, Y) : tx[X]);
+                } else if (man) o[X] = blend(v, tint(tx[X], amb));
+                else o[X] = blend(v, c->ww && tx[X] >> 24 ? pic_px(c, X - op->ox, Y - op->oy, X, Y) : tx[X]);
             }
         }
     }
@@ -1836,6 +2162,69 @@ static void *hook_code(DWORD addr, const BYTE *expect, int n, void *fn)
 
 void *hds_hook_code(unsigned long addr, const unsigned char *expect, int n, void *fn) { return hook_code(addr, expect, n, fn); }
 
+static int spot_cmp(const void *a, const void *b)
+{
+    const int *x = (const int *)a, *y = (const int *)b;
+    return x[0] != y[0] ? x[0] - y[0] : x[1] - y[1];
+}
+
+/* hd\crowds.txt -> g_spot, grouped by picture */
+static void load_spots(void)
+{
+    char p[MAX_PATH], line[256];
+    FILE *f;
+    int (*tmp)[3], n = 0, i, bad = 0;
+    _snprintf(p, sizeof p, "%scrowds.txt", g_art);
+    if ((f = fopen(p, "r")) == NULL) return;
+    tmp = (int (*)[3])malloc(NSPOT * sizeof *tmp);
+    g_spot = (Spot *)malloc(NSPOT * sizeof *g_spot);
+    if (!tmp || !g_spot) { free(tmp); free(g_spot); g_spot = NULL; fclose(f); return; }
+    while (fgets(line, sizeof line, f) && n < NSPOT) {
+        char sh[32];
+        int idx, dx, dy, pe = 1, r = 24, k, s, s0 = 600, s1 = 1800, aw = 900;
+        if ((k = sscanf(line, "%31s %d %d %d %d %d %d %d %d", sh, &idx, &dx, &dy, &pe, &r, &s0, &s1, &aw)) < 4 || sh[0] == '#' || sh[0] == ';') {
+            if (k >= 1 && sh[0] != '#' && sh[0] != ';') bad++;
+            continue;
+        }
+        for (s = 0; s < S_IND && _stricmp(sh, g_sheet[s]); s++) { }
+        {   /* IND_TT_F: the industry building of type TT at fill F (hd\INDUSTRY\TT\F) */
+            int tt, ff;
+            char c;
+            if (s == S_IND && sscanf(sh, "IND_%d_%d%c", &tt, &ff, &c) == 2 && tt >= 0 && tt < NIND && ff >= 0 && ff < NIST)
+                s = S_IND + tt * NIST + ff;
+            else if (s == S_IND) s = NSHEET;
+        }
+        if (s == NSHEET || idx < 0 || idx >= NSPR || pe < 1 || abs(dx) > 1000 || abs(dy) > 1000) { bad++; continue; }
+        if (pe > 12) pe = 12;
+        if (r < 0) r = 0;
+        if (r > 200) r = 200;
+        tmp[n][0] = s * NSPR + idx; tmp[n][1] = n; tmp[n][2] = 0;
+        g_spot[n].dx = (short)dx; g_spot[n].dy = (short)dy; g_spot[n].n = (BYTE)pe; g_spot[n].r = (BYTE)r;
+        if (s0 < 0 || s0 > 60000) s0 = 0;                     /* 0 = they stay for good */
+        if (s1 < s0) s1 = s0;
+        if (s1 > 60000) s1 = 60000;
+        if (aw < 0 || aw > 60000) aw = 900;
+        g_spot[n].stay0 = (WORD)s0; g_spot[n].stay1 = (WORD)s1; g_spot[n].away = (WORD)aw;
+        n++;
+    }
+    fclose(f);
+    if (n) {
+        Spot *o = (Spot *)malloc(n * sizeof *o);
+        qsort(tmp, n, sizeof *tmp, spot_cmp);
+        if (o) {
+            for (i = 0; i < n; i++) {
+                int s = tmp[i][0] / NSPR, idx = tmp[i][0] % NSPR;
+                o[i] = g_spot[tmp[i][1]];
+                if (!g_spotn[s][idx]) g_spot0[s][idx] = (short)i;
+                g_spotn[s][idx]++;
+            }
+            free(g_spot); g_spot = o; g_nspot = n;
+        }
+    }
+    free(tmp);
+    g_log("hd sprites: %d spots for people on buildings in %s%s", g_nspot, p, bad ? " (some lines not understood)" : "");
+}
+
 void hds_setup(const char *game_dir, const char *ini, void (*log)(const char *fmt, ...))
 {
     static const BYTE prim_head[7] = { 0x55, 0x8B, 0xEC, 0x60, 0x8B, 0x45, 0x08 };   /* push ebp / mov ebp,esp / pushad / mov eax,[ebp+8] */
@@ -1847,6 +2236,12 @@ void hds_setup(const char *game_dir, const char *ini, void (*log)(const char *fm
     g_enabled = GetPrivateProfileIntA("Style", "HDSprites", 0, ini) != 0;
     if (!g_enabled) return;
     g_smooth = GetPrivateProfileIntA("Style", "HDSmoothEdges", 1, ini) != 0;
+    g_shadow = GetPrivateProfileIntA("Style", "PeopleShadow", 1, ini) != 0;
+    g_nind = GetPrivateProfileIntA("Style", "IndustryArt", 1, ini) != 0;
+    {
+        int k = GetPrivateProfileIntA("Style", "PeopleSize", 75, ini);
+        g_pscale = (k < 40 ? 40 : k > 100 ? 100 : k) / 100.0;
+    }
     g_water = wat_setup(ini, log);
     strncpy(g_dir, game_dir, sizeof g_dir - 1);
     /* CITYFIXT numbers that keep the original picture although an HD one exists (default none) */
@@ -1876,7 +2271,8 @@ void hds_setup(const char *game_dir, const char *ini, void (*log)(const char *fm
     *(void **)&real_base = hook_code(FN_CITY_BASE, pass_head, 6, (void *)hk_base);
     *(void **)&real_top = hook_code(FN_CITY_TOP, pass_head, 6, (void *)hk_top);
     crowd_setup(ini, log);
-    if (crowd_on() && (*(void **)&real_place = hook_code(FN_PLACE_SPRITE, place_head, 6, (void *)hk_place)) == NULL)
+    if (crowd_bustle_n(1)) load_spots();
+    if (crowd_place_needed() && (*(void **)&real_place = hook_code(FN_PLACE_SPRITE, place_head, 6, (void *)hk_place)) == NULL)
         log("crowd: unexpected code at %08lX; not drawn", (unsigned long)FN_PLACE_SPRITE);
 #ifdef C2HD_TEST
     AddVectoredExceptionHandler(0, hds_crash);

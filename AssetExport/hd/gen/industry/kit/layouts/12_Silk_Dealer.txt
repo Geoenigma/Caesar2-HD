@@ -1,0 +1,20 @@
+# item  u     v     fill scale lift      Silk dealer: the silk rack and a table in the hall; rolls of silk on the yard tables
+16      1.60  0.55  0    0.8   # the rack of hanging silk along the right wing
+21      1.75  1.55  0    0.75   # a table in the hall
+22      0.95  1.80  0    0.75   # a table in the hall
+45      1.50  1.42  0    1.0  31   # rolls on the hall tables
+47      0.85  1.55  0    1.0  31
+21      2.80  1.10  0    0.98   # tables in the yard
+22      1.10  2.80  0    0.98
+46      2.60  1.00  1    1.30 40   # rolls on the yard tables
+50      2.45  0.92  1    1.30 40
+52      1.00  2.60  2    1.30 40
+48      0.92  2.45  2    1.30 40
+23      2.75  2.75  1    1.04   # a small table at the front
+45      2.62  2.66  2    1.30 52
+47      2.00  2.95  3    1.30   # rolls on the ground at the front
+46      2.30  2.97  3    1.30
+52      2.95  2.00  3    1.30
+50      2.97  2.30  3    1.30
+48      1.65  2.95  3    1.30
+16      2.95  0.75  2    1.04            # a second rack of silks in the yard

@@ -1,0 +1,17 @@
+# item  u     v     fill scale lift      Ivory dealer (sheet c): carving bench and chest in the hall; chests, vases, carvings come out
+c09     1.70  0.80  0    0.8             # a chest, along the right wing
+c10m    0.95  1.90  0    0.8             # the carving bench, along the left wing
+c27     1.60  1.60  0    1.0             # a bowl
+c29     0.80  1.60  1    1.0  45         # carved spoons on the bench
+c30     0.85  1.80  2    1.0  45
+c09     2.90  1.30  1    0.9             # a chest, right side of the yard
+c18     2.40  2.25  1    1.1             # ivory vases
+c18     2.55  2.38  1    1.1
+c09m    1.30  2.90  2    0.9             # a chest, left side
+c12     2.95  2.05  2    0.9             # a crate
+c26     2.25  2.65  2    1.0             # a pot
+c12     2.95  2.95  3    0.9
+c18     2.45  2.90  3    1.1
+c18     2.60  2.98  3    1.1
+c27     2.95  2.45  3    1.0
+c13     2.05  2.95  3    0.9             # a barrel

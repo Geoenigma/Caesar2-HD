@@ -2,6 +2,8 @@
 
 **A passion project that brings *Caesar II* (1995) to the modern age.**
 
+![The Forum: a Roman family, with the buttons drawn over the picture](docs/images/forum.jpg)
+
 ## ☕ Buy me a coffee
 
 This is a passion project, and it will stay free. If it brought back some good memories and you would
@@ -20,6 +22,55 @@ It is made in my spare time, for the love of the game.
 
 ![The city in HD, with the docked Construction panel and the top bar](docs/images/city.jpg)
 
+## New in 1.5 alpha
+
+[Download 1.5 alpha](https://github.com/Geoenigma/Caesar2-HD/releases/tag/v1.5-alpha) ·
+[all releases](https://github.com/Geoenigma/Caesar2-HD/releases)
+
+### Crowds on the buildings
+
+People now gather on the buildings: shoppers in the market, citizens in the forum courtyards, worshippers
+on the temple steps, bathers outside the baths and spectators outside theatres and arenas. They come and
+go: each one walks in, stays a while, turns and strolls a few steps, then leaves, and someone else
+takes the place. When you pause the game, they stop too. The streets in front of the buildings stay
+clear.
+
+![People in the forum courtyards, on the temple steps and outside the baths](docs/images/crowds.jpg)
+
+The crowds are only drawn. The game does not know about them, so nothing in how it plays changes.
+`Bustle=0` turns them off; 2 or 3 brings more. Where they can stand is listed in `hd\crowds.txt`.
+
+### People in proportion
+
+People were a little too tall next to the HD buildings. They are now a quarter shorter
+(`PeopleSize=75`), and each casts a soft shadow on the ground (`PeopleShadow=1`). Where they walk does
+not change.
+
+![The same street with people at full size (left) and at 75 % (right)](docs/images/people_size.jpg)
+
+Half of the market traders, businessmen and tax collectors now look like one of the new people
+(`WalkerPeople=50`). A trader can be a woman with a basket, a matron or a young woman. A businessman can
+be the workman with his sack or the noble lady. A tax collector can be the old man in a toga. Only
+their picture changes; what they do is the game's. You can also zoom in 10 % further than before.
+
+### A workshop for every trade
+
+In the original game all 16 industries share one building, told apart only by a small icon on the roof.
+Now each trade has its own workshop (`IndustryArt=1`). Each is a tiled hall on the back of its plot with
+the trade's own work place inside: the baker's ovens, the winepress, the smith's forge and anvil, the
+potter's kilns. In front is a cobbled yard where the goods pile up as the workshop makes more. Every
+piece casts a shadow on the ground.
+
+![The same city in 1.4 and in 1.5: winery, pottery and iron works](docs/images/industry_before_after.jpg)
+
+![All 16 workshops, full](docs/images/industry_types.jpg)
+
+The yard shows how much the workshop makes, from idle to full. Its workers do the same: 1 person when
+it is idle, then 4, 7 and 10 when it is full. They stand in the hall and in the yard, come and go like
+the crowds, and keep clear of the goods.
+
+![An iron works from idle to full](docs/images/industry_fill.jpg)
+
 ## What it does
 
 * **HD city.** The terrain, all 32 stages of housing, every public building and the people in the
@@ -28,6 +79,10 @@ It is made in my spare time, for the love of the game.
   close as the original game allowed.
 * **Livelier streets.** Twice as many citizens walk the roads. The extra ones are only for show, so
   the way the game plays does not change. You can choose one to five times as many.
+* **Crowds on the buildings.** People come and go in the market, the forums, at the temples, the baths and
+  the arenas, and in the industry yards.
+* **A workshop for every trade.** The 16 industries each have their own building. The goods and the
+  workers in the yard grow with how much it makes.
 * **Your full resolution.** The city view is larger, everything scales to your desktop, and menus and
   text stay sharp.
 * **New people.** Business people, traders, tax collectors, watchmen and citizens are newly drawn, each
@@ -41,6 +96,8 @@ It is made in my spare time, for the love of the game.
   you like, and you can hide it. A bar at the top shows population, treasury, month and year. The
   Imperial Treasurer, now with a tribute chart, the Merchant and the game's dialogs get marble,
   parchment and gold.
+* **Charts of your city's history.** The Treasurer charts profit and loss month by month, and the
+  tribute you have paid each year (see below).
 * **Helpful overlays.** See how far a building reaches before you place it, and where the water goes.
 * **Runs on modern Windows.** No CD in the drive, no compatibility tricks, and a game speed that suits
   today's computers.
@@ -54,7 +111,29 @@ It is made in my spare time, for the love of the game.
 
 ![A full house at the Circus Maximus](docs/images/circus_maximus.jpg)
 
-![The Forum: a Roman family, with the buttons drawn over the picture](docs/images/forum.jpg)
+## Charts: your city's history
+
+The original Treasurer shows one year of accounts. Caesar II HD keeps your city's history and charts it.
+Open it from the Forum: point at the man in red and click.
+
+![The Treasurer: accounts, a monthly profit and loss chart and the tribute paid each year](docs/images/treasurer_chart.jpg)
+
+* **Profit and loss by month.** Each month's result is a bar: green for a profit, red for a loss.
+  The treasury runs as a line above the bars. The chart shows the last 24 months. Point at a month to
+  read its figures: taxes earned, money spent and the treasury at month's end.
+* **Tribute by year.** Every year's tribute to Rome is a bar, and this year's estimate is hatched. The
+  total paid is written below.
+* **Accounts and estimate side by side.** Last year's accounts sit next to this year's estimate, and each
+  shows its surplus or loss in a coloured tag. The tax buttons and sliders show the average bill per
+  citizen as you change the rate.
+* **The history is kept with your saved game.** As each month ends, the game's own figures are written
+  down: the treasury, what was spent and a twelfth of the year's tax. They are kept in a small
+  `<name>.trend` file next to the saved game in `SAVE`. Load the game and the chart is back. The
+  automatic `lastyear.sav` gets one too. A game saved before you installed Caesar II HD starts a
+  fresh chart from the next month.
+
+The chart only reads the game's figures. It never changes them. `[Treasury] Chart=0` in `c2hd.ini`
+turns it off.
 
 ## What you need
 
@@ -118,10 +197,22 @@ zoom and the new panels on or off one by one. `Layout=classic` brings the floati
 
 * The province map and the battles still use the original graphics, enlarged.
 * Fire, flags, goods icons and the report overlays in the city still use smoothed original graphics.
+* The crowds and the industry workers are not drawn while an overlay (water, reach) is shown, or when
+  zoomed far out.
 * A few terrain and people pictures have no HD version yet, so the original one is shown.
 
 Found a problem? Please [open an issue](https://github.com/Geoenigma/Caesar2-HD/issues) and say what
 you were doing and what your screen resolution is.
+
+## Release history
+
+| Version | What came with it |
+|---|---|
+| [1.5 alpha](https://github.com/Geoenigma/Caesar2-HD/releases/tag/v1.5-alpha) | Crowds on the buildings, people in proportion with shadows, a workshop for each of the 16 trades |
+| [1.4 alpha](https://github.com/Geoenigma/Caesar2-HD/releases/tag/v1.4-alpha) | The Forum painting with its glass buttons, women in the streets, the Construction panel at the left or right |
+| [1.3 alpha](https://github.com/Geoenigma/Caesar2-HD/releases/tag/v1.3-alpha) | New people facing the way they walk, the docked Construction panel and top bar, moving water, the one-file installer, the Treasurer's tribute chart |
+| [1.1 alpha](https://github.com/Geoenigma/Caesar2-HD/releases/tag/v1.1-alpha) | Livelier streets: twice as many citizens |
+| [1.0 alpha](https://github.com/Geoenigma/Caesar2-HD/releases/tag/v1.0-alpha) | The first release: HD terrain, houses and public buildings, smooth zoom, full resolution, the Treasurer's monthly profit and loss chart |
 
 ## For developers
 
@@ -131,6 +222,8 @@ you were doing and what your screen resolution is.
 | `installer` | The one-file installer (C#). `python installer/build_installer.py` builds it with the compiler that comes with Windows |
 | `patches` | The patches for the game program: wider city view, no 256-colour prompt |
 | `AssetExport/hd` | The HD pictures, one per original sprite number, and the scripts that made them |
+| `AssetExport/hd/gen/industry` | The industry workshops: parts sheets, layouts and the scripts that build them ([README](AssetExport/hd/gen/industry/README.md)) |
+| `AssetExport/hd/gen/crowds` | Where the crowds stand (`make_spots.py` writes `hd\crowds.txt`) |
 | `design`, `docs` | How the drawing works, the interface design and the [technical notes](docs/TECHNICAL_NOTES.txt) |
 
 The display layer records what the 1995 engine draws and redraws it from the HD pictures at your
@@ -144,6 +237,8 @@ screen's resolution. The game's own logic is untouched. See
   made it possible to understand how the game works inside.
 * The HD building art was made with AI image tools (Tripo) from the original designs, then cut,
   aligned and checked against the game's sprites.
+* The industry workshops are put together from parts sheets made for this project. The pieces are cut
+  out, placed on the plot and given shadows by script.
 
 This is an unofficial fan project. It is not affiliated with or endorsed by the owners of Caesar II.
 All trademarks belong to their owners.

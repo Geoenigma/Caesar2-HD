@@ -1,0 +1,12 @@
+# item  u     v     fill scale lift      Copper works (sheet d): smelting cauldrons in the hall; copper sheets come out
+d02     1.15  1.35  0    0.8             # cauldrons on their hearths
+d03     1.75  0.75  0    0.8
+d17m    0.75  1.95  0    0.8             # a tool rack, along the left wing
+d18     1.90  1.65  0    0.9             # a barrel
+d38  2.60  1.30  1  0.80   # copper sheets, right side of the yard
+d37  2.45  2.30  1  0.80
+d38m  1.30  2.60  2  0.80   # left side
+d38  2.95  2.05  2  0.80
+d37  2.95  2.95  3  0.80
+d38  2.05  2.95  3  0.80
+d18     2.95  1.00  3    0.9             # a barrel

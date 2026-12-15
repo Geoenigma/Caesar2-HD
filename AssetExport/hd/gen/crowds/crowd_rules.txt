@@ -1,0 +1,60 @@
+THE CROWD RULES of c2hd.dll (people drawn by the HD layer only; the game never knows them)
+Written by make_spots.py from spots.txt and the code (tools\hd\crowd.c, hdsprites.c).  Change spots.txt and
+run make_spots.py again; this file is rewritten.  Times are game ticks: the game's walker clock.  A walker
+crosses one map square in 30 ticks.  The clock ran 63 ticks a second in a test copy (tick_speed.txt);
+another game speed changes the seconds, not the ticks.
+Paused game = the clock stops, everyone stands still.  Faster game = everything faster.
+
+1. People in the streets  ([Style] Crowd=2: as many again as the game's own walkers; 1 = none, up to 5)
+   * How many: the game's walkers (not barbarians or rioters) x (Crowd - 1), at most 800.  Checked every tick.
+   * Coming: one new person every 4 ticks while there are too few, at a road square next to a house (a
+     "door"), fading in as he steps out.  When a city is opened, the streets are filled at once.
+   * Walking: road squares only, straight on more often than turning (5 : 2), back only at a dead end; more
+     than 10 squares from any house he turns round.  His own lane on the road.
+   * Going: after 20..69 squares he goes into the next door he passes and fades out.  So no one stays:
+     people are always coming and going.  Too many (the game's walkers went home): one in 8 ticks is
+     sent home early.
+   * Road taken away, or another city opened: they vanish at once.
+2. The game's own walkers  ([Style] WalkerPeople=50)
+   * That share (%) of market traders, businessmen and tax collectors is drawn as one of our persons.
+     Fixed per walker while he lives.  Where he goes and what he does is the game's.
+3. People on buildings  ([Style] Bustle=1; 0 = none, 2 or 3 = more at each spot, at most 12 a spot)
+   * Only at the spots below, on the buildings named; nowhere else.  Plazas and gardens: none, by choice.
+   * Each spot has people places (people x Bustle).  Each place is a cycle of  stay max + away  ticks;
+     once in each cycle someone comes, at a random moment: walks in from outside the spot's ring and fades
+     in, stays  stay min..stay max  ticks, walks off the other way and fades out.  Then the place is empty
+     until the next visit.  Each visit is another person (another look).  So no one stays for good, and a
+     building is fullest only now and then.
+   * While there: stands; one in five only stands and talks; the others stroll to another place within
+     the stroll ring every 90..230 ticks and turn to each other.
+   * Walls and roofs in front hide them, as the game hides its walkers.
+   * Not tied to the game's state: an empty temple gets visitors too (the market's spots move with its
+     stall pictures).  The exception is industry (below).
+   * Industry buildings (IndustryArt=1): workers stand in the hall and the yard, more the fuller the building
+     is: 1 when idle or empty, then 4, 7, 10 when full (fill 0..3, as the goods outside).  Each comes
+     for a shift of 1500..4000 ticks and is away about 400; the spots avoid every piece the building shows
+     (industry\make_industry_kit.py, previews in industry\art\TT_Name\spots.png).
+4. Look  ([Style] PeopleShadow=1, PeopleSize=75)
+   * Each person: a soft shadow and a little of the ground's colour; drawn at 75% height.
+
+SPOTS (64 lines of spots.txt; on screen: average people at Bustle=1, if the building is in view)
+   building                         spots people  stay (ticks)   away  = seconds: stay, away avg there
+   02_shrine_small_temple               2      2      300..900   1500          5..14 s, 24 s       0.5
+   03_temple_medium_temple              3      5      300..900   1500          5..14 s, 24 s       1.2
+   04_basilica_large_temple             3      6      300..900   1500          5..14 s, 24 s       1.5
+   05_forum_aventine_small              2      5     600..2000    900         10..32 s, 14 s       2.2
+   06_forum_janiculan_medium            4     10     600..2000    900         10..32 s, 14 s       4.5
+   07_forum_palatine_large              8     19     600..2000    900         10..32 s, 14 s       8.5
+   10_well                              2      2      150..500    900           2..8 s, 14 s       0.5
+   11_fountain                          1      2      150..500    900           2..8 s, 14 s       0.5
+   12_baths                             3      4      300..900   1500          5..14 s, 24 s       1.0
+   13_market                            4      9     300..1200    500           5..19 s, 8 s       4.0
+   14_grammaticus_school                2      3     300..1000   1500          5..16 s, 24 s       0.8
+   15_rhetor_academy                    3      6     300..1000   1500          5..16 s, 24 s       1.6
+   16_library                           4      8     300..1000   1500          5..16 s, 24 s       2.1
+   17_hospital                          3      5     300..1000   1500          5..16 s, 24 s       1.3
+   18_theater                           3      5      300..900   1500          5..14 s, 24 s       1.2
+   19_odeum                             3      5      300..900   1500          5..14 s, 24 s       1.2
+   20_arena                             5     10      300..900   1500          5..14 s, 24 s       2.5
+   21_coliseum                          5     11      300..900   1500          5..14 s, 24 s       2.8
+   24_business_industry                 4      7    1500..4000    600         24..63 s, 10 s       4.2

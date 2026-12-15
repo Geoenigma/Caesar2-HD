@@ -1,0 +1,15 @@
+# item  u     v     fill scale lift      Pottery: kilns, wheel and clay in the hall; pots fill the yard
+14      1.45  1.25  0    0.8   # the two kilns
+19      1.90  0.95  0    0.8   # the potter's wheel
+20      0.95  1.85  0    0.7   # the clay basin
+36      2.40  1.20  1    1.04   # a big jar
+28      2.65  1.30  1    1.04   # a pot
+26      1.30  2.40  1    1.04   # pots, one broken
+37      2.90  1.50  2    1.04   # a jar
+29      2.50  1.65  2    1.04   # a pot
+30      2.75  1.85  2    1.04   # a bowl
+27      2.35  2.30  2    1.04   # a jug
+15      1.75  2.95  3    0.98   # the field of pots, left side
+31      2.95  2.20  3    1.04   # a jug
+36      2.95  0.90  3    1.04   # big jars
+37      2.60  0.75  3    1.04

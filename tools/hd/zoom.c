@@ -87,7 +87,8 @@ static double p_min(void)
 static double p_max(void)
 {
     double p = 120 * g_scale;                             /* one step closer than the game's closest, */
-    if (p < 240) p = 240;                                 /* and at least the HD pictures' own size */
+    if (p < 240) p = 240;                                 /* and at least the HD pictures' own size, */
+    p *= 1.1;                                             /* and 10 % more (2026-12-14) */
     if (p < p_min()) p = p_min();
     return ceil(p / 4) * 4;
 }

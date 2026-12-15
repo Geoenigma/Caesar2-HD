@@ -1,0 +1,13 @@
+# item  u     v     fill scale lift      Marble works (sheet c): scaffold and slab in the hall; marble blocks come out
+c03     1.85  0.70  0    0.8             # scaffolding, along the right wing
+c11     1.55  1.55  0    0.85            # a slab being worked
+c10m    0.90  1.90  0    0.8             # a bench, along the left wing
+c08     1.95  1.85  0    1.2             # a hammer
+c02     2.95  1.45  1    1.0             # marble blocks, right side of the yard
+c24     2.40  2.30  1    1.2             # a block
+c02m    1.45  2.95  2    1.0             # marble blocks, left side
+c23     2.25  2.60  2    1.2             # chips
+c02     2.95  2.95  3    1.0
+c25     2.55  2.80  3    1.2
+c24     2.95  2.15  3    1.2
+c24     1.95  2.90  3    1.2

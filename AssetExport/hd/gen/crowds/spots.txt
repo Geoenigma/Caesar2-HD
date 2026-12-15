@@ -1,0 +1,96 @@
+# People standing about on buildings: <building> <x> <y> [people [stroll]]
+# x, y = their feet, in pixels of ..\buildings\built\<building>.png (grid\ has some of them with a grid).
+# A * after the name puts the spot on every variant of the building too (all four market states), on
+# the same floor tile.
+# Then run make_spots.py: it writes ..\..\crowds.txt, crowd_rules.txt (all the rules, to review) and preview\.
+#
+# @visit <stay min> <stay max> <away>   for the spots below it, in game ticks (about 20 a second at normal
+#   speed): each person comes, stays stay min..stay max, walks off and fades, and is away about <away>
+#   (a cycle of stay max + away, the visit at a random time in it).  Each visit is another person.
+#   @visit 0 0 0 = they stay for good.
+
+# market: around the stalls; shoppers come and go all the time
+@visit 300 1200 500
+13_market__state2* 75 200 2
+13_market__state2* 175 245 3
+13_market__state2* 300 262 2
+13_market__state2* 390 200 2
+
+# forums: the courtyards and the paving in front; people meet and talk a while
+@visit 600 2000 900
+07_forum_palatine_large__tier2* 420 150 3
+07_forum_palatine_large__tier2* 330 230 2
+07_forum_palatine_large__tier2* 720 210 2
+07_forum_palatine_large__tier2* 230 405 3
+07_forum_palatine_large__tier2* 350 450 3
+07_forum_palatine_large__tier2* 620 420 2
+07_forum_palatine_large__tier2* 820 330 2
+07_forum_palatine_large__tier2* 560 490 2
+06_forum_janiculan_medium__tier2* 290 175 3
+06_forum_janiculan_medium__tier2* 250 225 2
+06_forum_janiculan_medium__tier2* 350 255 3
+06_forum_janiculan_medium__tier2* 440 200 2
+05_forum_aventine_small__tier2* 170 150 3
+05_forum_aventine_small__tier2* 225 135 2
+
+# temples: worshippers on the steps and the forecourt; short visits, long gaps
+@visit 300 900 1500
+02_shrine_small_temple__tier2* 75 150 1
+02_shrine_small_temple__tier2* 150 160 1
+03_temple_medium_temple__tier2* 150 240 2
+03_temple_medium_temple__tier2* 285 265 2
+03_temple_medium_temple__tier2* 380 175 1
+04_basilica_large_temple__tier2* 95 250 2
+04_basilica_large_temple__tier2* 330 255 2
+04_basilica_large_temple__tier2* 470 145 2
+
+# the city's industry: workers in the yard; long shifts, short breaks
+@visit 1500 4000 600
+24_business_industry__base* 200 270 3
+24_business_industry__base* 290 240 2
+24_business_industry__base* 360 175 1
+24_business_industry__base* 560 235 1
+
+# baths, theatres, arenas: people waiting outside; they go in after a while
+@visit 300 900 1500
+12_baths__tier2_water* 50 150 1
+12_baths__tier2_water* 245 250 2
+12_baths__tier2_water* 430 150 1
+18_theater__base* 90 240 2
+18_theater__base* 330 285 2
+18_theater__base* 430 235 1
+19_odeum__base* 130 250 2
+19_odeum__base* 330 250 2
+19_odeum__base* 420 200 1
+20_arena__base* 110 250 2
+20_arena__base* 600 250 2
+20_arena__base* 360 390 3
+20_arena__base* 520 340 2
+20_arena__base* 200 345 1
+21_coliseum__base* 60 355 2
+21_coliseum__base* 650 345 2
+21_coliseum__base* 380 500 3
+21_coliseum__base* 580 415 2
+21_coliseum__base* 150 415 2
+
+# learning and health
+@visit 300 1000 1500
+14_grammaticus_school__base* 70 235 2
+14_grammaticus_school__base* 360 250 1
+15_rhetor_academy__base* 190 335 2
+15_rhetor_academy__base* 300 365 2
+15_rhetor_academy__base* 440 470 2
+16_library__base* 120 320 1
+16_library__base* 230 360 3
+16_library__base* 370 390 2
+16_library__base* 580 380 2
+17_hospital__base* 300 460 2
+17_hospital__base* 470 420 2
+17_hospital__base* 600 380 1
+
+# water: people fetch water and go
+# (plazas and gardens: no people standing about, by choice; the street walkers still cross plazas)
+@visit 150 500 900
+11_fountain__tier2_large_water* 120 170 2
+10_well__tier2_large_well* 55 138 1
+10_well__tier2_large_well* 185 140 1

@@ -73,6 +73,8 @@ def payload(path):
         for s in SHEETS + ["ui"]:
             for f in sorted(glob.glob(os.path.join(ROOT, "AssetExport", "hd", s, "*.png"))):
                 add(f, "game/%s/%s" % ("art/ui" if s == "ui" else "hd/" + s, os.path.basename(f)))
+        add("AssetExport/hd/crowds.txt", "game/hd/crowds.txt")          # people standing about on buildings
+        tree("AssetExport/hd/INDUSTRY", "game/hd/INDUSTRY")            # a building of its own per industry type
         for f in sorted(glob.glob(os.path.join(ROOT, "art", "toolbox", "*.png"))):
             add(f, "game/art/toolbox/" + os.path.basename(f))
         for f in sorted(glob.glob(os.path.join(ROOT, "Manual", "*.*"))):

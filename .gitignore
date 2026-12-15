@@ -27,3 +27,7 @@ c2hd_test.dll
 c2hd.log
 .tripo/
 /dist/
+
+# industry tools: previews and cut pieces are made again by the scripts
+/AssetExport/hd/gen/industry/art/
+/AssetExport/hd/gen/industry/kit/**/items/

@@ -1,0 +1,16 @@
+# item  u     v     fill scale lift      Jeweler: counters and work table in the hall; jewels come out on tables in the yard
+03      1.75  0.55  0    0.75            # two display counters along the right wing
+06      0.65  1.35  0    0.8             # the glass case along the left wing
+05      1.40  1.45  0    0.8             # the work table with tools
+21      2.75  1.00  0    0.97            # a table in the yard, right
+22      1.00  2.75  0    0.97            # a table in the yard, left
+51      2.45  0.85  1    1.04 40         # a tray of jewels on it
+10      2.60  2.60  1    1.04            # a table with boxes
+53      0.80  2.45  2    1.04 40         # another tray
+11      2.95  1.95  2    1.04            # the table of gems
+21      2.95  2.95  2    0.97            # a table at the front
+51      2.60  2.80  3    1.04 40         # with a tray
+40      2.10  2.95  3    1.04            # open chests of jewels
+39      1.65  2.92  3    1.04
+49      2.95  2.30  3    1.04            # a closed box
+44      1.40  2.95  3    1.04            # a tray of tools

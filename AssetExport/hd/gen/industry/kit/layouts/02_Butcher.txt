@@ -1,0 +1,13 @@
+# item  u     v     fill scale lift      Butcher (sheet c): meat rack and block in the hall; racks of meat, hides, barrels come out
+c05     1.35  1.05  0    0.85            # a meat rack
+c10m    0.95  1.90  0    0.8             # the chopping bench, along the left wing
+c13     1.90  0.65  0    0.85            # a barrel
+c28     1.75  1.75  0    0.9             # a hide on the floor
+c05     2.95  1.35  1    0.95            # a rack of meat, right side of the yard
+c12     2.45  2.30  1    0.9             # a crate
+c05m    1.35  2.95  2    0.95            # a second rack, left side
+c13     2.95  2.05  2    0.9             # barrels
+c28     2.20  2.70  3    1.0             # hides
+c28     2.75  2.40  3    1.0
+c12     2.95  2.95  3    0.9
+c13     2.40  2.95  3    0.9

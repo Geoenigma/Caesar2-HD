@@ -1,0 +1,11 @@
+# item  u     v     fill scale lift      Stone works (sheet d): stone tables in the hall; dressed stone comes out
+d10     1.75  0.85  0    0.8             # a stone table, along the right wing
+d11m    0.90  1.95  0    0.75            # a table and bench, along the left wing
+d30     1.90  1.60  0    0.9             # a tool rack
+d04     2.95  1.40  1    0.9             # a pile of blocks, right side of the yard
+d33     2.40  2.30  1    1.0             # a block
+d04m    1.40  2.95  2    0.9             # left side
+d09     2.95  2.10  2    1.0
+d04     2.95  2.95  3    0.9
+d34     2.20  2.85  3    1.0
+d35     1.90  2.45  3    1.0

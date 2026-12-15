@@ -1,4 +1,4 @@
-# Builds a no-CD, Windows 10/11-ready Caesar II (Win95 v1.01) install from the CD image.
+﻿# Builds a no-CD, Windows 10/11-ready Caesar II (Win95 v1.01) install from the CD image.
 # Usage:  powershell -ExecutionPolicy Bypass -File make_install.ps1 [-Iso <path>] [-Dest <folder>]
 # The ISO is mounted read-only and never modified.
 param(
@@ -90,6 +90,11 @@ try {
             Copy-Item "$PSScriptRoot\AssetExport\hd\$s\*.png" "$Dest\hd\$s\" -Force
         }
     }
+
+    # people standing about on buildings (c2hd [Style] Bustle; AssetExport\hd\gen\crowds\make_spots.py) and the
+    # industry buildings, one per type and fill ([Style] IndustryArt; AssetExport\hd\gen\industry)
+    if (Test-Path "$PSScriptRoot\AssetExport\hd\crowds.txt") { Copy-Item "$PSScriptRoot\AssetExport\hd\crowds.txt" "$Dest\hd\" -Force }
+    if (Test-Path "$PSScriptRoot\AssetExport\hd\INDUSTRY") { Copy-Item "$PSScriptRoot\AssetExport\hd\INDUSTRY" "$Dest\hd\" -Recurse -Force }
 
     #    The marble and gold interface pictures (imperial.cpp): art\ui, and art\toolbox for single tiles.
     if (Test-Path "$PSScriptRoot\AssetExport\hd\ui") {

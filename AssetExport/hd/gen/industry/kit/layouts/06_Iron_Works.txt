@@ -1,0 +1,13 @@
+# item  u     v     fill scale lift      Iron works (sheet c): forge and anvils in the hall; iron bars come out
+c04     0.85  1.30  0    0.85            # the forge, along the left wing
+c06     1.50  1.50  0    0.9             # an anvil
+c10     1.65  0.75  0    0.8             # a bench, along the right wing
+c13     1.95  1.55  0    0.85            # a quenching barrel
+c14     0.95  1.95  0    1.0             # a small anvil
+c07     2.85  1.25  1    1.0             # iron bars, right side of the yard
+c35     2.45  2.30  1    1.1             # ingots
+c07m    1.25  2.85  2    1.0             # iron bars, left side
+c35     2.95  1.95  2    1.1
+c07     2.95  2.95  3    1.0
+c12     2.20  2.95  3    0.9             # a crate
+c35     1.85  2.45  3    1.1
